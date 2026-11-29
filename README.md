@@ -2,6 +2,12 @@
 
 Display Scripture in an OBS scene from a dock inside OBS Studio. Look up a reference, review or edit the verse, and choose when it appears. The plugin runs from two local HTML pages. Lookups need internet access to [Bolls Bible](https://github.com/Bolls-Bible/bain/blob/master/docs/API.md).
 
+## Screenshots
+
+![Bible Verse dock and Sacred Light scripture overlay in OBS](screenshots/obs-live.png)
+
+![Bible Verse control panel with scripture search, verse editing, and stream controls](screenshots/control-panel.png)
+
 ## Install in OBS
 
 Use a recent release of [OBS Studio](https://obsproject.com/download) with **Custom Browser Docks** and **Browser Source** available.

@@ -4,23 +4,9 @@
  */
 
 const BibleApp = (() => {
-  const CHANNEL_NAME  = 'obs-bible-verse';
-  const STATE_KEY     = 'obs-bible-verse-state';
-  const SETTINGS_KEY  = 'obs-bible-verse-settings';
-  const API_BASE      = 'https://bolls.life';
-  const TRANSLATION_MAP = {
-    'kjv': 'KJV', 'asv': 'ASV', 'web': 'WEB',
-    'ylt': 'YLT', 'dra': 'DRB', 'nkjv': 'NKJV',
-    'niv': 'NIV', 'niv2011': 'NIV2011', 'esv': 'ESV',
-    'nlt': 'NLT', 'nasb': 'NASB', 'rsv': 'RSV',
-    'amp': 'AMP', 'msg': 'MSG', 'csb17': 'CSB17',
-    'net': 'NET', 'gnv': 'GNV', 'lsv': 'LSV',
-    'bsb': 'BSB', 'mev': 'MEV', 'cev': 'CEVD',
-    'isv': 'ISV', 'erv': 'ERV', 'nlv': 'NLV',
-    'gnt': 'GNT', 'almeida': 'ALM21',
-    'synodal': 'SYNOD', 'cuv': 'CUV'
-  };
-  const POLL_INTERVAL = 80;
+  const API_BASE = 'https://bolls.life';
+  const REQUEST_TIMEOUT = 8000;
+  const MAX_TEXT_LENGTH = 6000;
 
   // ── Bible book data: [fullName, abbreviation, chapterCount] ──────────────
   const BIBLE_BOOKS = [
@@ -62,291 +48,252 @@ const BibleApp = (() => {
   ];
 
   const DEFAULTS = Object.freeze({
-    action:       'show',
-    reference:    '',
-    text:         '',
-    theme:        'gold',
-    position:     'bottom',
-    fontSize:     'md',
-    animation:    'fade',
-    visible:      false,
-    timestamp:    0,
-    opacity:      90,
-    font:         'Open Sans',
-    italic:       false,
-    bgMode:       'color',
-    bgImage:      null,
+    theme: 'gold',
+    position: 'bottom',
+    fontSize: 'md',
+    animation: 'fade',
+    opacity: 90,
+    font: 'Open Sans',
+    italic: false,
+    bgMode: 'color',
+    bgImage: null,
+    showCard: false,
+    autoShow: false,
     customColors: { bg: '#080810', text: '#f0e6c4', ref: '#c9a84c' },
   });
 
-  let _channel       = null;
-  let _lastTimestamp = 0;
-  let _onMessage     = null;
-  let _verseCountCache = {};
-  let _searchCache = {};
-  const FETCH_TIMEOUT_MS = 10000;
+  const ALIASES = {
+    ps: 19, psalm: 19, matt: 40, phil: 50, canticles: 22, 'song of songs': 22,
+    prov: 20, deut: 5, josh: 6, judg: 7, ezek: 26, obad: 31, zech: 38,
+    philem: 57, '1 cor': 46, '2 cor': 47, '1 thess': 52, '2 thess': 53,
+    '1 tim': 54, '2 tim': 55, '1 pet': 60, '2 pet': 61,
+  };
+  const booksCache = new Map();
+  const chapterCache = new Map();
 
-  // fetch with hard timeout so OBS/CEF can never hang the UI forever
-  async function _fetchWithTimeout(url) {
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS) : null;
+  class LookupError extends Error {}
+
+  function normalizeBook(name) {
+    return name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().trim()
+      .replace(/\./g, '').replace(/\s+/g, ' ').replace(/^([1-3])(?=[\p{L}])/u, '$1 ');
+  }
+
+  function readReference(input) {
+    const match = input.trim().match(/^(.+?)\s+(\d+)\s*:\s*(\d+)(?:\s*[-–—]\s*(\d+))?$/);
+    if (!match) throw new LookupError('Enter a reference such as John 3:16 or Ps 23:1–3.');
+    const [, name, rawChapter, rawVerse, rawEnd] = match;
+    const chapter = Number(rawChapter);
+    const verse = Number(rawVerse);
+    const end = rawEnd === undefined ? verse : Number(rawEnd);
+    if (![chapter, verse, end].every(Number.isSafeInteger) || chapter < 1
+        || verse < 0 || end < verse || end > 200) {
+      throw new LookupError('Enter a valid chapter and an ascending verse or range.');
+    }
+    return { name, chapter, verse, end };
+  }
+
+  function formatReference(book, chapter, verse, end = verse) {
+    return `${book.name} ${chapter}:${verse}${end === verse ? '' : '-' + end}`;
+  }
+
+  function findBook(books, name) {
+    const key = normalizeBook(name);
+    return books.find(book => book.aliases.includes(key));
+  }
+
+  async function request(path, signal) {
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    if (signal?.aborted) cancel();
+    else signal?.addEventListener('abort', cancel, { once: true });
+    const timer = setTimeout(cancel, REQUEST_TIMEOUT);
     try {
-      return await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+      const response = await fetch(API_BASE + path, { signal: controller.signal });
+      if (response.status === 429) throw new LookupError('Bolls is rate limiting requests. Wait and try again.');
+      if (response.status === 404) throw new LookupError('That passage or edition was unavailable from Bolls.');
+      if (!response.ok) throw new LookupError(`Bolls returned HTTP ${response.status}. Try again shortly.`);
+      return await response.json();
+    } catch (error) {
+      if (signal?.aborted || error instanceof LookupError) throw error;
+      if (controller.signal.aborted) throw new LookupError('Bolls took too long to respond. Try again or enter text manually.');
+      throw new LookupError('Could not read the response from Bolls. Check your connection and try again.');
     } finally {
-      if (timer) clearTimeout(timer);
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', cancel);
     }
   }
 
-  function initChannel(role, onMessage) {
-    _onMessage = onMessage;
-
-    try {
-      _channel = new BroadcastChannel(CHANNEL_NAME);
-      _channel.onmessage = (e) => _dispatch(e.data);
-    } catch (_) {
-      _channel = null;
-    }
-
-    window.addEventListener('storage', (e) => {
-      if (e.key === STATE_KEY && e.newValue) {
-        try { _dispatch(JSON.parse(e.newValue)); } catch (_) {}
-      }
-    });
-
-    setInterval(() => {
-      try {
-        const raw = localStorage.getItem(STATE_KEY);
-        if (!raw) return;
-        const state = JSON.parse(raw);
-        if (state.timestamp !== _lastTimestamp) {
-          _lastTimestamp = state.timestamp;
-          _dispatch(state);
-        }
-      } catch (_) {}
-    }, POLL_INTERVAL);
-
-    if (role === 'overlay') {
-      try {
-        const raw = localStorage.getItem(STATE_KEY);
-        if (raw) {
-          const state = JSON.parse(raw);
-          if (state.visible) {
-            _lastTimestamp = state.timestamp;
-            _dispatch(state);
-          }
-        }
-      } catch (_) {}
-    }
+  function translateCode(value) {
+    return ({dra:'DRB', synodal:'SYNOD'})[value] || value.toUpperCase();
   }
 
-  function send(state) {
-    const payload = { ...DEFAULTS, ...state, timestamp: Date.now() };
-    // Preserve nested customColors properly
-    if (state.customColors) payload.customColors = { ...DEFAULTS.customColors, ...state.customColors };
-    const json = JSON.stringify(payload);
-    if (_channel) { try { _channel.postMessage(payload); } catch (_) {} }
-    try { localStorage.setItem(STATE_KEY, json); } catch (_) {}
-    _lastTimestamp = payload.timestamp;
-  }
-
-  async function fetchVerse(reference, translation) {
-    if (!reference || !reference.trim()) {
-      return { error: 'Please enter a verse reference.' };
-    }
-
-    try {
-      const parsed = BibleApp.parseReference(reference.trim());
-      if (!parsed) {
-        return { error: 'Could not understand that reference. Try "John 3:16".' };
-      }
-
-      const { book, chapter, verse, endVerse } = parsed;
-
-      const bookIndex = BIBLE_BOOKS.findIndex(b =>
-        b[0].toLowerCase() === book.toLowerCase() ||
-        (b[1] && b[1].toLowerCase() === book.toLowerCase())
-      );
-
-      if (bookIndex === -1) {
-        return { error: `Book "${book}" not found.` };
-      }
-
-      const bookId = bookIndex + 1;
-      const translationCode = TRANSLATION_MAP[translation.toLowerCase()]
-        || translation.toUpperCase();
-
-      let verses = [];
-
-      if (endVerse && endVerse > verse) {
-        // Multi-verse range — fetch each verse individually
-        for (let v = verse; v <= endVerse; v++) {
-          const url = `${API_BASE}/get-verse/${translationCode}/${bookId}/${chapter}/${v}/`;
-          const res = await _fetchWithTimeout(url);
-          if (!res.ok) {
-            return { error: `Verse not found. Check the reference and translation.` };
-          }
-          const data = await res.json();
-          verses.push(data);
+  async function getBooks(edition, signal) {
+    if (booksCache.has(edition)) return booksCache.get(edition);
+    const rows = await request(`/get-books/${edition}/`, signal);
+    if (!Array.isArray(rows)) throw new LookupError('Bolls did not return a book list.');
+    const books = rows.filter(row => Number.isInteger(row?.bookid) && row.bookid > 0
+      && Number.isInteger(row.chapters) && row.chapters > 0 && row.chapters <= 200
+      && typeof row.name === 'string' && row.name.length > 0 && row.name.length <= 100)
+      .map(row => {
+        const standard = BIBLE_BOOKS[row.bookid - 1];
+        const aliases = [row.name, ...(standard ? standard.slice(0, 2) : [])];
+        for (const [alias, id] of Object.entries(ALIASES)) {
+          if (id === row.bookid) aliases.push(alias);
         }
-      } else {
-        // Single verse
-        const url = `${API_BASE}/get-verse/${translationCode}/${bookId}/${chapter}/${verse}/`;
-        const res = await _fetchWithTimeout(url);
-        if (!res.ok) {
-          if (res.status === 404) {
-            return { error: `"${reference}" not found. Check the book name, chapter and verse.` };
-          }
-          return { error: `API error ${res.status}. Please try again.` };
-        }
-        const data = await res.json();
-        verses.push(data);
-      }
-
-      // Combine text from all verses
-      const combinedText = verses
-        .map(v => buildDisplayText(v.text))
-        .join(' ');
-
-      // Build reference string locally
-      const bookName = BIBLE_BOOKS[bookIndex][0];
-      const verseRef = endVerse && endVerse > verse
-        ? `${chapter}:${verse}-${endVerse}`
-        : `${chapter}:${verse}`;
-      const displayRef = `${bookName} ${verseRef}`;
-      const formattedRef = `${displayRef} — ${translationCode}`;
-
-      return {
-        reference: formattedRef,
-        text: combinedText,
-        rawRef: displayRef
-      };
-
-    } catch (err) {
-      console.error('[BibleApp] fetchVerse failed:', err);
-      if (err && err.name === 'AbortError') {
-        return { error: 'Request timed out after 10s. Check your connection or OBS browser permissions.' };
-      }
-      if (err instanceof TypeError) {
-        return { error: 'Network error. Check your internet connection.' };
-      }
-      return { error: 'Unexpected error: ' + (err && err.message ? err.message : err) };
-    }
+        return {
+          id: row.bookid, name: standard?.[0] || row.name, localName: row.name,
+          chapters: row.chapters, aliases: aliases.map(normalizeBook),
+        };
+      }).sort((a, b) => a.id - b.id);
+    if (!books.length) throw new LookupError('No books were returned for this edition.');
+    booksCache.set(edition, books);
+    return books;
   }
 
   function buildDisplayText(raw) {
-    if (!raw) return '';
-    return raw
-      .replace(/<sup[^>]*>[\s\S]*?<\/sup>/gi, '') // Strip footnotes/margin notes incl. content
-      .replace(/<S>\d+<\/S>/g, '')  // Strip Strong's numbers
-      .replace(/<[^>]+>/g, '')       // Strip all HTML tags
-      .replace(/\n\d+\s*/g, ' ')    // Strip verse numbers
-      .replace(/\s+([.,;:!?])/g, '$1') // No space before punctuation (left by stripped tags)
-      .replace(/\s+/g, ' ')          // Collapse whitespace
-      .trim();
+    // Parse in a detached template, then read only text. Template nodes are never inserted into the page.
+    const template = document.createElement('template');
+    template.innerHTML = raw;
+    template.content.querySelectorAll('sup, s, script, style, iframe, object, template').forEach(node => {
+      // Bolls uses <S> for Strong's numbers. Preserve ordinary struck text.
+      if (node.tagName !== 'S' || /^\d+$/.test(node.textContent.trim())) node.remove();
+    });
+    template.content.querySelectorAll('br, p, div, li').forEach(node => node.after(' '));
+    return template.content.textContent.replace(/\s+/g, ' ').trim();
   }
 
-  async function fetchVerseCount(translationCode, bookId, chapter) {
-    const cacheKey = `${translationCode}|${bookId}|${chapter}`;
-    if (_verseCountCache[cacheKey] !== undefined) return _verseCountCache[cacheKey];
-    try {
-      const url = `${API_BASE}/get-chapter/${translationCode}/${bookId}/${chapter}/`;
-      const res = await _fetchWithTimeout(url);
-      if (!res.ok) return 50;
-      const data = await res.json();
-      const count = Array.isArray(data) ? data.length : 50;
-      _verseCountCache[cacheKey] = count;
-      return count;
-    } catch {
-      return 50;
+  async function getChapter(edition, book, chapter, signal) {
+    if (chapter < 1 || chapter > book.chapters) {
+      throw new LookupError(`${book.name} has ${book.chapters} chapter(s) in this edition.`);
     }
-  }
-
-  async function searchScripture(translationCode, query) {
-    const key = `${translationCode}|${query.toLowerCase().trim()}`;
-    if (_searchCache[key]) return _searchCache[key];
-    try {
-      const url = `${API_BASE}/search/${translationCode}/${encodeURIComponent(query.trim())}/`;
-      const res = await _fetchWithTimeout(url);
-      if (!res.ok) return { error: 'Search unavailable. Check your connection.' };
-      const data = await res.json();
-      if (!Array.isArray(data)) return { error: 'Unexpected response from search API.' };
-      const results = data.slice(0, 50).map(v => ({
-        bookId:  v.book,
-        chapter: v.chapter,
-        verse:   v.verse,
-        text:    buildDisplayText(v.text),
-      }));
-      _searchCache[key] = results;
-      return results;
-    } catch {
-      return { error: 'Search unavailable. Check your connection.' };
+    const key = `${edition}/${book.id}/${chapter}`;
+    if (chapterCache.has(key)) {
+      const verses = chapterCache.get(key);
+      chapterCache.delete(key);
+      chapterCache.set(key, verses);
+      return verses;
     }
+    const rows = await request(`/get-text/${key}/`, signal);
+    if (!Array.isArray(rows)) throw new LookupError('Bolls did not return a chapter.');
+    const verses = new Map();
+    for (const row of rows) {
+      if (!Number.isInteger(row?.verse) || row.verse < 0 || typeof row.text !== 'string') continue;
+      const text = buildDisplayText(row.text);
+      if (text) verses.set(row.verse, [verses.get(row.verse), text].filter(Boolean).join(' '));
+    }
+    if (!verses.size) throw new LookupError('No verses were returned for this chapter.');
+    const ordered = new Map([...verses].sort((a, b) => a[0] - b[0]));
+    chapterCache.set(key, ordered);
+    if (chapterCache.size > 48) chapterCache.delete(chapterCache.keys().next().value);
+    return ordered;
   }
 
-  /** Parse "John 3:16" or "1 Corinthians 13:4" into parts. */
-  function parseReference(str) {
-    const m = str.trim().match(/^(.+?)\s+(\d+):(\d+)(?:-(\d+))?$/);
-    if (!m) return null;
-    return {
-      book:     m[1].trim(),
-      chapter:  parseInt(m[2], 10),
-      verse:    parseInt(m[3], 10),
-      endVerse: m[4] ? parseInt(m[4], 10) : null,
+  function makePassage(edition, book, chapter, verse, end, verses) {
+    const text = [];
+    if (!verses.has(verse) || !verses.has(end)) throw new LookupError('That verse is unavailable in this edition.');
+    for (const [number, line] of verses) {
+      if (number >= verse && number <= end) text.push(line);
+    }
+    const joined = text.join(' ');
+    if (joined.length > MAX_TEXT_LENGTH) throw new LookupError('That passage is too long. Try a shorter range.');
+    return { edition, book, chapter, verse, end, text: joined, reference: formatReference(book, chapter, verse, end) };
+  }
+
+  async function lookup(edition, input, signal) {
+    const { name, chapter, verse, end } = readReference(input);
+    const books = await getBooks(edition, signal);
+    const book = findBook(books, name);
+    if (!book) throw new LookupError(`Book “${name}” is unavailable in this edition.`);
+    return makePassage(edition, book, chapter, verse, end, await getChapter(edition, book, chapter, signal));
+  }
+
+  async function step(passage, delta, signal) {
+    const { edition } = passage;
+    let { book, chapter } = passage;
+    let verses = await getChapter(edition, book, chapter, signal);
+    let numbers = [...verses.keys()];
+    let verse = delta > 0 ? numbers.find(n => n > passage.end) : numbers.reverse().find(n => n < passage.verse);
+    if (verse === undefined) {
+      chapter += delta;
+      if (chapter < 1 || chapter > book.chapters) {
+        const books = await getBooks(edition, signal);
+        book = books[books.findIndex(candidate => candidate.id === book.id) + delta];
+        if (!book) throw new LookupError('You have reached the end of navigation in this edition.');
+        chapter = delta > 0 ? 1 : book.chapters;
+      }
+      verses = await getChapter(edition, book, chapter, signal);
+      numbers = [...verses.keys()];
+      verse = delta > 0 ? numbers[0] : numbers[numbers.length - 1];
+    }
+    return makePassage(edition, book, chapter, verse, verse, verses);
+  }
+
+  async function randomPassage(edition, category, signal) {
+    const filters = {
+      bible: () => true, ot: b => b.id <= 39 || b.id > 66, nt: b => b.id >= 40 && b.id <= 66,
+      gospels: b => b.id >= 40 && b.id <= 43, poetry: b => b.id === 19 || b.id === 20,
     };
+    const books = (await getBooks(edition, signal)).filter(filters[category]);
+    if (!books.length) throw new LookupError('No books in this category are available in this edition.');
+    const roll = size => Math.floor(Math.random() * size);
+    const book = books[roll(books.length)];
+    const chapter = roll(book.chapters) + 1;
+    const verses = await getChapter(edition, book, chapter, signal);
+    const numbers = [...verses.keys()];
+    const verse = numbers[roll(numbers.length)];
+    return makePassage(edition, book, chapter, verse, verse, verses);
   }
 
-  function buildReference(book, chapter, verse) {
-    return `${book} ${chapter}:${verse}`;
+  async function search(edition, query, signal) {
+    const params = new URLSearchParams({ search: query, match_whole: 'true', limit: '25', page: '1' });
+    const data = await request(`/v2/find/${edition}?${params}`, signal);
+    if (!Array.isArray(data?.results) || !Number.isInteger(data.total)) {
+      throw new LookupError('Bolls did not return usable search results.');
+    }
+    const books = await getBooks(edition, signal);
+    const results = [];
+    for (const row of data.results.slice(0, 25)) {
+      const book = books.find(candidate => candidate.id === row?.book);
+      if (!book || !Number.isInteger(row.chapter) || row.chapter < 1 || row.chapter > book.chapters
+          || !Number.isInteger(row.verse) || row.verse < 0 || typeof row.text !== 'string') continue;
+      const text = buildDisplayText(row.text);
+      if (text && text.length <= MAX_TEXT_LENGTH) results.push(makePassage(edition, book, row.chapter, row.verse, row.verse, new Map([[row.verse, text]])));
+    }
+    return { results, total: data.total };
   }
 
-  /** Filter books by prefix — returns array of full names. */
-  function searchBooks(query) {
-    if (!query) return [];
-    const q = query.toLowerCase();
-    return BIBLE_BOOKS
-      .filter(([name, abbr]) =>
-        name.toLowerCase().startsWith(q) ||
-        abbr.toLowerCase().startsWith(q) ||
-        name.toLowerCase().includes(q)
-      )
-      .map(([name]) => name)
-      .slice(0, 8);
-  }
-
-  function saveSettings(settings) {
-    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+  function installationKey(pathname = location.pathname) {
+    try { pathname = decodeURIComponent(pathname); } catch {}
+    return 'obs-bible-verse:' + pathname.replace(/^\/+/, '').replace(/[^/]*$/, '')
+      .replace(/^[A-Z]:/, drive => drive.toLowerCase());
   }
 
   function loadSettings() {
     try {
-      const raw = localStorage.getItem(SETTINGS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return {
-          ...DEFAULTS,
-          ...parsed,
-          customColors: { ...DEFAULTS.customColors, ...(parsed.customColors || {}) },
-        };
-      }
-    } catch (_) {}
-    return { ...DEFAULTS, customColors: { ...DEFAULTS.customColors } };
+      const saved = JSON.parse(localStorage.getItem(installationKey() + ':settings'));
+      return { ...DEFAULTS, ...saved, customColors: { ...DEFAULTS.customColors, ...saved?.customColors } };
+    } catch {
+      return { ...DEFAULTS, customColors: { ...DEFAULTS.customColors } };
+    }
   }
 
-  function _dispatch(state) {
-    if (typeof _onMessage === 'function') { try { _onMessage(state); } catch (_) {} }
+  function saveSettings(settings) {
+    try {
+      localStorage.setItem(installationKey() + ':settings', JSON.stringify(settings));
+      return true;
+    } catch {
+      return false;
+    }
   }
 
-  function _formatReference(raw, translation) {
-    if (!raw) return '';
-    if (raw.includes(' — ')) return raw;
-    return `${raw} — ${translation}`;
+  function isBackgroundImage(value) {
+    return typeof value === 'string' && value.length <= 2500000
+      && /^data:image\/jpeg;base64,[a-z0-9+/]+=*$/i.test(value);
   }
 
   return {
-    initChannel, send, fetchVerse, buildDisplayText,
-    fetchVerseCount, searchScripture,
-    parseReference, buildReference, searchBooks,
-    saveSettings, loadSettings,
-    DEFAULTS, BIBLE_BOOKS, CHURCH_FONTS, TRANSLATION_MAP,
+    CHURCH_FONTS, DEFAULTS, MAX_TEXT_LENGTH, normalizeBook, formatReference, findBook,
+    translateCode, getBooks, getChapter, lookup, step, randomPassage, search,
+    buildDisplayText, installationKey, isBackgroundImage, loadSettings, saveSettings,
   };
 })();

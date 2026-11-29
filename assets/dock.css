@@ -13,7 +13,7 @@
   --border:       #30363d;
   --border-focus: #58a6ff;
   --text:         #e6edf3;
-  --text-muted:   #7d8590;
+  --text-muted:   #a0a9b6;
   --text-dim:     #484f58;
   --accent-blue:  #388bfd;
   --accent-green: #3fb950;
@@ -806,32 +806,19 @@ kbd {
   border-radius: 6px;
 }
 
-.search-results.hidden {
-  display: none;
-}
-
 .search-result-item {
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 8px 10px;
   cursor: pointer;
-  border-bottom: 1px solid var(--border);
   transition: background 0.15s;
-}
-
-.search-result-item:last-child {
-  border-bottom: none;
-}
-
-.search-result-item:hover {
-  background: var(--hover);
 }
 
 .search-result-ref {
   font-size: 11px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--border-focus);
   letter-spacing: 0.04em;
 }
 
@@ -892,4 +879,59 @@ kbd {
 .quick-books-row .btn-random {
   margin-left: auto;
   flex-shrink: 0;
+}
+
+[hidden] { display: none !important; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.btn-upload:focus-within {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.search-toggle {
+  width: 100%;
+  padding: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.search-status { color: var(--text-muted); margin-bottom: 6px; }
+.search-status:empty, .search-results:empty { display: none; }
+
+button.search-result-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  font: inherit;
+}
+
+.search-results > li + li { border-top: 1px solid var(--border); }
+button.search-result-item:hover, button.search-result-item:focus-visible { background: var(--bg-input); }
+button.search-result-item:focus-visible { outline-offset: -2px; }
+
+.autocomplete-list { max-height: min(240px, 50vh); overflow-y: auto; }
+#translation-credit { width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

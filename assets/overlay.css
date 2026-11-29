@@ -14,8 +14,7 @@ html, body {
   pointer-events: none;
 }
 
-/* ── Fullscreen background layer (image mode only) ───── */
-/* Sits behind everything; the verse card floats above it */
+/* Full-canvas image behind the verse card. */
 
 #bg-layer {
   position: fixed;
@@ -27,7 +26,7 @@ html, body {
   pointer-events: none;
 }
 
-#bg-layer.hidden { display: none; }
+[hidden] { display: none !important; }
 
 /* ── Container — positions the card on screen ────────── */
 
@@ -52,25 +51,21 @@ html, body {
 #verse-container.pos-bottom { justify-content: flex-end; }
 #verse-container.pos-center { justify-content: center; }
 #verse-container.pos-top    { justify-content: flex-start; }
-#verse-container.hidden     { display: none; }
 
-/* ── Inner card — 95% wide, centered, dynamic height ─── */
+
+/* Full-width card with a measured text layout. */
 
 #verse-inner {
   width: 100%;
-  height: 100%;
   max-height: 90vh;
   margin: 0;
-  padding: 36px 52px 30px;
+  padding: clamp(8px, 3vh, 36px) clamp(12px, 2.7vw, 52px);
   border-radius: 14px;
   overflow: hidden; /* clips background images to border-radius */
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  transition: max-height 0.6s cubic-bezier(0.4, 0, 0.2, 1),
-              min-height 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: max-height, min-height;
   /* background set by JS (theme colour, opacity, or image) */
 }
 
@@ -109,7 +104,7 @@ html, body {
     var(--accent-color, #c9a84c) 80%,
     transparent
   );
-  margin: 16px auto;
+  margin: clamp(4px, 1.4vh, 16px) auto;
   opacity: 0.50;
 }
 
@@ -179,8 +174,7 @@ html, body {
 }
 
 /* ── Theme: Sacred Light ─────────────────────────────── */
-/* Background image is applied to #verse-inner by JS so   */
-/* it fills only the verse box, not the full screen.      */
+
 
 .theme-sacred-light #overlay-text {
   color: #ffffff;
@@ -200,7 +194,8 @@ html, body {
 /* ── Typography ──────────────────────────────────────── */
 
 #overlay-text {
-  line-height: 1.75;
+  line-height: 1.5;
+  white-space: pre-line;
   word-wrap: break-word;
   overflow-wrap: break-word;
   text-align: center;
@@ -215,6 +210,7 @@ html, body {
   font-variant: small-caps;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 /* ── Font sizes ──────────────────────────────────────── */
@@ -226,24 +222,29 @@ html, body {
 .fs-lg #overlay-reference { font-size: 1.33rem; }
 .fs-xl #overlay-reference { font-size: 1.58rem; }
 
-/* Font-size-responsive min-height for the card. Max-height and       */
-/* transitions stay on the base #verse-inner rule; only the min-height */
-/* floor grows with the selected font size.                            */
+/* The selected size defines the minimum card height. */
 #verse-container.fs-sm #verse-inner { min-height: 22vh; }
 #verse-container.fs-md #verse-inner { min-height: 30vh; }
 #verse-container.fs-lg #verse-inner { min-height: 38vh; }
 #verse-container.fs-xl #verse-inner { min-height: 46vh; }
 
-/* ── Text wrapper (animation target) ─────────────────── */
-/* The background/panel (#verse-inner) never animates.    */
-/* All fade/slide animations are applied to this wrapper  */
-/* via inline styles from overlay.html's script.          */
-
 #verse-text-wrap {
   width: 100%;
-  opacity: 1;
-  /* Keep the text wrapper free of its own transitions so    */
-  /* panel height changes never interfere with JS-driven    */
-  /* fade/slide animations on the text.                     */
-  transition: none;
+  flex-shrink: 0;
+}
+
+#overlay-credit {
+  margin: 0.4em auto 0;
+  max-width: 90%;
+  color: #e6edf3;
+  font-size: clamp(10px, 1.05vw, 18px);
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 6px #000;
+}
+
+.theme-white #overlay-credit {
+  color: #1e293b;
+  text-shadow: none;
 }

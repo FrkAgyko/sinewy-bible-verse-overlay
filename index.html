@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; font-src https://fonts.gstatic.com; connect-src https://bolls.life; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bible Verse Controller</title>
   <link rel="stylesheet" href="assets/dock.css">
@@ -21,7 +23,7 @@
       title="Support this project on Ko-fi"
     >☕ Support this project</a>
     <div class="status-row">
-      <span class="status-label" id="status-label">Off</span>
+      <span class="status-label" id="status-label" role="status">Connecting…</span>
       <div class="status-dot" id="status-dot"></div>
     </div>
   </header>
@@ -31,7 +33,7 @@
     <div class="card-title">Translation</div>
     <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:nowrap;">
       <div style="flex:1;min-width:0;box-sizing:border-box;">
-        <label style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:4px;display:block;">Language</label>
+        <label for="language" style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:4px;display:block;">Language</label>
         <select id="language" title="Language" style="width:100%;min-width:0;">
           <option value="" disabled>Language</option>
           <option value="english" selected>English</option>
@@ -46,7 +48,7 @@
         </select>
       </div>
       <div style="flex:2;min-width:0;box-sizing:border-box;">
-        <label style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:4px;display:block;">Bible</label>
+        <label for="translation" style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:4px;display:block;">Bible</label>
         <select id="translation" title="Bible translation" style="width:100%;overflow:hidden;text-overflow:ellipsis;min-width:0;box-sizing:border-box;">
           <option value="kjv" data-language="english" selected>KJV — King James Version</option>
           <option value="nkjv" data-language="english">NKJV — New King James Version</option>
@@ -54,7 +56,7 @@
           <option value="niv2011" data-language="english">NIV2011 — New International Version (2011)</option>
           <option value="esv" data-language="english">ESV — English Standard Version</option>
           <option value="nlt" data-language="english">NLT — New Living Translation</option>
-          <option value="nasb" data-language="english">NASB — New American Standard Bible</option>
+          <option value="nasb" data-language="english">NASB — New American Standard Bible (1995)</option>
           <option value="amp" data-language="english">AMP — Amplified Bible</option>
           <option value="msg" data-language="english">MSG — The Message</option>
           <option value="csb17" data-language="english">CSB — Christian Standard Bible</option>
@@ -92,7 +94,7 @@
           <option value="cuv" data-language="chinese">CUV — Chinese Union Version</option>
           <option value="cunp" data-language="chinese">CUNP — Chinese Union New Punctuation</option>
           <option value="elb" data-language="german">ELB — Elberfelder Bibel</option>
-          <option value="lut" data-language="german">LUT — Luther Bibel 2017</option>
+          <option value="lut" data-language="german">LUT — Luther (1912)</option>
           <option value="sch" data-language="german">SCH — Schlachter 2000</option>
           <option value="synodal" data-language="russian">SYNOD — Russian Synodal</option>
           <option value="nrt" data-language="russian">NRT — New Russian Translation</option>
@@ -103,16 +105,16 @@
 
   <!-- Scripture Search -->
   <div class="card card--scripture-search" id="scripture-search-card">
-    <div class="card-title" id="scripture-search-toggle" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;">
-      Scripture Search <span id="search-toggle-icon">▶</span>
-    </div>
-    <div id="scripture-search-body" style="display:none;">
+    <button type="button" class="card-title search-toggle" id="scripture-search-toggle" aria-expanded="false" aria-controls="scripture-search-body">
+      Scripture Search <span id="search-toggle-icon" aria-hidden="true">▶</span>
+    </button>
+    <div id="scripture-search-body" hidden>
       <div style="display:flex;gap:8px;margin-bottom:8px;">
-        <input type="text" id="search-input" placeholder="e.g. Jesus wept" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;">
+        <input type="text" id="search-input" aria-label="Search Scripture by word or phrase" maxlength="140" placeholder="e.g. Jesus wept" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;">
         <button class="btn btn-lookup" id="btn-search">Search</button>
       </div>
-      <div id="search-status" style="font-size:11px;color:var(--text-muted);margin-bottom:6px;display:none;"></div>
-      <ul id="search-results" class="search-results hidden"></ul>
+      <div id="search-status" class="search-status" role="status"></div>
+      <ul id="search-results" class="search-results"></ul>
     </div>
   </div>
 
@@ -130,7 +132,7 @@
       <button class="btn-book" data-book="Hebrews">Hebrews</button>
       <button class="btn-book" data-book="Acts">Acts</button>
       <button class="btn-book" data-book="Revelation">Revelation</button>
-      <button class="btn btn-random" id="btn-random">🎲 Random</button>
+      <button class="btn btn-random" id="btn-random" aria-expanded="false" aria-controls="random-menu">🎲 Random</button>
     </div>
     <div id="random-menu" class="random-menu hidden">
       <button class="random-menu-item" data-cat="bible">📖 Entire Bible</button>
@@ -140,8 +142,8 @@
       <button class="random-menu-item" data-cat="poetry">🎵 Psalms &amp; Proverbs</button>
     </div>
     <div class="ref-wrap" style="margin-top:8px;position:relative;">
-      <input type="text" id="book-input" placeholder="Search book..." autocomplete="off" spellcheck="false">
-      <ul id="autocomplete-list" class="autocomplete-list hidden"></ul>
+      <input type="text" id="book-input" role="combobox" aria-label="Search books" aria-autocomplete="list" aria-expanded="false" aria-controls="autocomplete-list" placeholder="Search book..." autocomplete="off" spellcheck="false">
+      <ul id="autocomplete-list" role="listbox" aria-label="Bible books" class="autocomplete-list hidden"></ul>
     </div>
     <div id="cv-row" class="cv-row hidden">
       <select id="chapter-sel" title="Chapter"></select>
@@ -157,6 +159,8 @@
         <input
           type="text"
           id="ref-input"
+          aria-label="Bible reference"
+          maxlength="200"
           placeholder="e.g. John 3:16 or 1 Cor 13:4"
           autocomplete="off"
           spellcheck="false"
@@ -166,7 +170,7 @@
     <div class="lookup-actions">
       <button class="btn btn-lookup" id="btn-lookup">Lookup</button>
       <label class="auto-show-label" title="Automatically show verse on stream after lookup">
-        <input type="checkbox" id="auto-show-cb" checked>
+        <input type="checkbox" id="auto-show-cb">
         <span>Auto Show</span>
       </label>
     </div>
@@ -175,9 +179,12 @@
   <!-- Verse Preview & Edit -->
   <div class="card card--verse-text">
     <div class="card-title">Verse Text</div>
-    <p id="preview-reference"></p>
+    <p id="preview-reference" dir="auto"></p>
     <textarea
       id="verse-text"
+      aria-label="Verse text"
+      dir="auto"
+      maxlength="6000"
       placeholder="Verse text will appear here after lookup, or type manually…"
     ></textarea>
   </div>
@@ -186,11 +193,11 @@
   <div class="card card--stream">
     <div class="card-title">Stream Controls</div>
     <div class="controls-row">
-      <button class="btn btn-prev" id="btn-prev" title="Previous verse (←)" disabled>◀</button>
+      <button class="btn btn-prev" id="btn-prev" aria-label="Previous verse" title="Previous verse (←)" disabled>◀</button>
       <button class="btn btn-show" id="btn-show" disabled>Show</button>
-      <button class="btn btn-hide" id="btn-hide" disabled>Hide</button>
-      <button class="btn btn-clear" id="btn-clear" disabled>Clear</button>
-      <button class="btn btn-next" id="btn-next" title="Next verse (→)" disabled>▶</button>
+      <button class="btn btn-hide" id="btn-hide">Hide</button>
+      <button class="btn btn-clear" id="btn-clear">Clear</button>
+      <button class="btn btn-next" id="btn-next" aria-label="Next verse" title="Next verse (→)" disabled>▶</button>
     </div>
     <div class="kbd-hint">
       <kbd>←</kbd><kbd>→</kbd> prev/next &nbsp;·&nbsp;
@@ -204,13 +211,13 @@
     <div class="card-title">Display Settings</div>
 
     <div class="settings-grid">
-      <label>
-        Font
+      <div>
+        <label for="font-sel">Font</label>
         <div class="font-row">
           <select id="font-sel"></select>
-          <button id="btn-italic" class="btn-italic" type="button" title="Italic">I</button>
+          <button id="btn-italic" class="btn-italic" type="button" aria-label="Italic" aria-pressed="false" title="Italic">I</button>
         </div>
-      </label>
+      </div>
       <label>
         Font Size
         <select id="font-size">
@@ -248,6 +255,10 @@
       </label>
     </div>
 
+    <div class="card-divider"></div>
+    <label for="translation-credit" id="credit-label">Translation credit</label>
+    <input type="text" id="translation-credit" maxlength="320" placeholder="Optional publisher credit for the stream">
+
     <!-- Opacity -->
     <div class="card-divider"></div>
     <label style="margin-bottom:5px">
@@ -264,15 +275,15 @@
       <div class="card-title" style="margin-bottom:7px">Custom Colours</div>
       <div class="color-row">
         <div class="color-item">
-          <span>Background</span>
+          <label for="color-bg">Background</label>
           <input type="color" id="color-bg" value="#080810">
         </div>
         <div class="color-item">
-          <span>Verse Text</span>
+          <label for="color-text">Verse Text</label>
           <input type="color" id="color-text" value="#f0e6c4">
         </div>
         <div class="color-item">
-          <span>Reference</span>
+          <label for="color-ref">Reference</label>
           <input type="color" id="color-ref" value="#c9a84c">
         </div>
       </div>
@@ -286,16 +297,16 @@
     <!-- Background mode — only visible when theme = Custom -->
     <div id="bg-mode-section">
       <div class="card-divider"></div>
-      <label style="margin-bottom:5px">Background Mode</label>
-      <div class="toggle-group" id="bg-mode-toggle" style="margin-bottom:7px">
+      <div class="card-title" id="background-mode-label">Background Mode</div>
+      <div class="toggle-group" id="bg-mode-toggle" role="group" aria-labelledby="background-mode-label" style="margin-bottom:7px">
         <button class="toggle-btn active" data-mode="color">Colour</button>
         <button class="toggle-btn" data-mode="image">Image</button>
       </div>
-      <div id="bg-image-section" style="display:none">
+      <div id="bg-image-section" hidden>
         <div class="image-upload-area">
-          <label class="btn-upload">
+          <label class="btn-upload" for="bg-image-input">
             Choose Image
-            <input type="file" id="bg-image-input" accept="image/*" hidden>
+            <input type="file" id="bg-image-input" accept="image/*" class="sr-only">
           </label>
           <span id="bg-image-name">No image selected</span>
           <button class="btn-icon" id="bg-image-clear" title="Remove image">×</button>
@@ -305,853 +316,13 @@
   </div>
 
   <!-- Status Bar -->
-  <div id="status-bar"></div>
+  <div id="status-bar" role="status"></div>
 
 </div>
 
 <script src="assets/app.js"></script>
-<script>
-(() => {
-  try {
-  // ── DOM refs ──────────────────────────────────────────
-  const refInput        = document.getElementById('ref-input');
-  const autocompleteList= document.getElementById('autocomplete-list');
-  const bookInput       = document.getElementById('book-input');
-  const searchInput     = document.getElementById('search-input');
-  const btnSearch       = document.getElementById('btn-search');
-  const searchStatus    = document.getElementById('search-status');
-  const searchResults   = document.getElementById('search-results');
-  const searchToggle    = document.getElementById('scripture-search-toggle');
-  const searchBody      = document.getElementById('scripture-search-body');
-  const searchToggleIcon= document.getElementById('search-toggle-icon');
-  const chapterSel      = document.getElementById('chapter-sel');
-  const verseSel        = document.getElementById('verse-sel');
-  const cvRow           = document.getElementById('cv-row');
-  const autoShowCb      = document.getElementById('auto-show-cb');
-  const languageSel     = document.getElementById('language');
-  const translationSel  = document.getElementById('translation');
-  const btnLookup       = document.getElementById('btn-lookup');
-  const btnRandom       = document.getElementById('btn-random');
-  const randomMenu      = document.getElementById('random-menu');
-  const previewRef      = document.getElementById('preview-reference');
-  const verseText       = document.getElementById('verse-text');
-  const btnPrev         = document.getElementById('btn-prev');
-  const btnShow         = document.getElementById('btn-show');
-  const btnHide         = document.getElementById('btn-hide');
-  const btnClear        = document.getElementById('btn-clear');
-  const btnNext         = document.getElementById('btn-next');
-  const themeSel        = document.getElementById('theme');
-  const positionSel     = document.getElementById('position');
-  const fontSizeSel     = document.getElementById('font-size');
-  const animationSel    = document.getElementById('animation');
-  const fontSel         = document.getElementById('font-sel');
-  const btnItalic       = document.getElementById('btn-italic');
-  const opacitySlider   = document.getElementById('opacity-slider');
-  const opacityValue    = document.getElementById('opacity-value');
-  const customSection   = document.getElementById('custom-colors-section');
-  const bgModeSection   = document.getElementById('bg-mode-section');
-  const showCardCheckbox= document.getElementById('show-card-checkbox');
-  const colorBg         = document.getElementById('color-bg');
-  const colorText       = document.getElementById('color-text');
-  const colorRef        = document.getElementById('color-ref');
-  const bgModeToggle    = document.getElementById('bg-mode-toggle');
-  const bgImageSection  = document.getElementById('bg-image-section');
-  const bgImageInput    = document.getElementById('bg-image-input');
-  const bgImageName     = document.getElementById('bg-image-name');
-  const bgImageClear    = document.getElementById('bg-image-clear');
-  const statusBar       = document.getElementById('status-bar');
-  const statusDot       = document.getElementById('status-dot');
-  const statusLabel     = document.getElementById('status-label');
-
-  // ── State ─────────────────────────────────────────────
-  let currentReference  = '';  // display string e.g. "John 3:16 — KJV"
-  let navRef            = null; // { book, chapter, verse } for next/prev
-  let overlayState      = 'off';
-  let currentBgImage    = null; // base64 data URL or null
-  let bgMode            = 'color';
-  let isItalic          = false;
-  let selectedBook      = null; // book name chosen via quick button or autocomplete
-  let acItems           = [];   // current autocomplete results
-  let acIndex           = -1;   // active autocomplete index
-
-  // ── Populate font selector ────────────────────────────
-  BibleApp.CHURCH_FONTS.forEach(f => {
-    const opt = document.createElement('option');
-    opt.value       = f.value;
-    opt.textContent = f.label;
-    fontSel.appendChild(opt);
-  });
-
-  // ── Init ──────────────────────────────────────────────
-  BibleApp.initChannel('dock', () => {});
-
-  const saved = BibleApp.loadSettings();
-  translationSel.value = saved.translation || 'kjv';
-  // Saved translation may no longer exist in the dropdown (e.g. removed codes)
-  if (!translationSel.value) translationSel.value = 'kjv';
-  themeSel.value       = saved.theme       || 'gold';
-  positionSel.value    = saved.position    || 'bottom';
-  fontSizeSel.value    = saved.fontSize    || 'md';
-  animationSel.value   = saved.animation   || 'fade';
-  fontSel.value        = saved.font        || 'Open Sans';
-  isItalic             = saved.italic === true;
-  btnItalic.classList.toggle('active', isItalic);
-  autoShowCb.checked   = saved.autoShow !== false; // default true
-  opacitySlider.value  = saved.opacity     !== undefined ? saved.opacity : 90;
-  opacityValue.textContent = opacitySlider.value + '%';
-
-  if (saved.customColors) {
-    colorBg.value   = saved.customColors.bg   || '#080810';
-    colorText.value = saved.customColors.text || '#f0e6c4';
-    colorRef.value  = saved.customColors.ref  || '#c9a84c';
-  }
-  // Default unchecked — only restore true if explicitly saved as true
-  showCardCheckbox.checked = saved.showCard === true;
-
-  // Only restore bg image state when custom theme is actually active
-  if (themeSel.value === 'custom') {
-    if (saved.bgImage) {
-      currentBgImage = saved.bgImage;
-      bgImageName.textContent = 'Saved image';
-    }
-    if (saved.bgMode === 'image') {
-      bgMode = 'image';
-      setActiveBgModeBtn('image');
-      bgImageSection.style.display = '';
-    }
-  }
-
-  updateThemeUI();
-
-  // ── Language filter ──────────────────────────────────
-  languageSel.addEventListener('change', function() {
-    const selectedLang = this.value;
-    const options = translationSel.querySelectorAll('option');
-
-    let firstVisible = null;
-    options.forEach(opt => {
-      if (opt.dataset.language === selectedLang) {
-        opt.style.display = '';
-        if (!firstVisible) firstVisible = opt;
-      } else {
-        opt.style.display = 'none';
-      }
-    });
-
-    if (firstVisible) {
-      translationSel.value = firstVisible.value;
-    }
-  });
-
-  // ── Helpers ───────────────────────────────────────────
-
-  function setStatus(msg, type = '') {
-    statusBar.textContent = msg;
-    statusBar.className   = type ? `is-${type}` : '';
-    if (type !== 'loading' && msg) {
-      setTimeout(() => {
-        if (statusBar.textContent === msg) {
-          statusBar.textContent = '';
-          statusBar.className   = '';
-        }
-      }, 4000);
-    }
-  }
-
-  function setDotState(state) {
-    overlayState = state;
-    statusDot.className = 'status-dot';
-    if (state === 'live') {
-      statusDot.classList.add('live');
-      statusLabel.textContent = 'Live';
-    } else if (state === 'hidden') {
-      statusDot.classList.add('hidden-state');
-      statusLabel.textContent = 'Hidden';
-    } else {
-      statusLabel.textContent = 'Off';
-    }
-  }
-
-  function enableControls(hasVerse) {
-    btnShow.disabled  = !hasVerse;
-    btnHide.disabled  = !hasVerse;
-    btnClear.disabled = !hasVerse;
-    btnPrev.disabled  = !hasVerse || !navRef;
-    btnNext.disabled  = !hasVerse || !navRef;
-  }
-
-  function getCurrentState(action) {
-    const isCustom = themeSel.value === 'custom';
-    return {
-      action,
-      reference:    currentReference || refInput.value.trim(),
-      text:         verseText.value.trim(),
-      theme:        themeSel.value,
-      position:     positionSel.value,
-      fontSize:     fontSizeSel.value,
-      animation:    animationSel.value,
-      font:         fontSel.value,
-      italic:       isItalic,
-      opacity:      parseInt(opacitySlider.value, 10),
-      // Preset themes never send a background image — their CSS always wins
-      bgMode:       isCustom ? bgMode : 'color',
-      bgImage:      isCustom && bgMode === 'image' ? currentBgImage : null,
-      customColors: { bg: colorBg.value, text: colorText.value, ref: colorRef.value },
-      // Preset themes always show the card; custom respects the checkbox
-      showCard:     isCustom ? showCardCheckbox.checked : true,
-      visible:      action === 'show',
-      translation:  translationSel.value,
-    };
-  }
-
-  function saveCurrentSettings() {
-    BibleApp.saveSettings({
-      translation:  translationSel.value,
-      theme:        themeSel.value,
-      position:     positionSel.value,
-      fontSize:     fontSizeSel.value,
-      animation:    animationSel.value,
-      font:         fontSel.value,
-      italic:       isItalic,
-      autoShow:     autoShowCb.checked,
-      opacity:      parseInt(opacitySlider.value, 10),
-      bgMode,
-      bgImage:      currentBgImage,
-      customColors: { bg: colorBg.value, text: colorText.value, ref: colorRef.value },
-      showCard:     showCardCheckbox.checked,
-    });
-  }
-
-  function resendIfLive() {
-    if (overlayState !== 'live') return;
-    if (!verseText.value || verseText.value.trim() === '') return;
-    BibleApp.send(getCurrentState('show'));
-  }
-
-  function updateThemeUI(sendUpdate = false) {
-    const isCustom = themeSel.value === 'custom';
-
-    // Custom-only panels
-    customSection.classList.toggle('visible', isCustom);
-    bgModeSection.classList.toggle('visible', isCustom);
-
-    if (!isCustom) {
-      // Reset bg mode controls so they're clean if user returns to Custom later
-      bgMode = 'color';
-      setActiveBgModeBtn('color');
-      bgImageSection.style.display = 'none';
-    }
-
-    if (sendUpdate) resendIfLive();
-  }
-
-  function setActiveBgModeBtn(mode) {
-    bgModeToggle.querySelectorAll('.toggle-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.mode === mode);
-    });
-  }
-
-  // ── Book / Chapter / Verse selectors ─────────────────
-
-  async function populateChapters(bookName) {
-    const entry = BibleApp.BIBLE_BOOKS.find(([name]) => name === bookName);
-    if (!entry) return;
-    chapterSel.innerHTML = '';
-    for (let i = 1; i <= entry[2]; i++) {
-      const opt = document.createElement('option');
-      opt.value = opt.textContent = i;
-      chapterSel.appendChild(opt);
-    }
-    await populateVerses();
-  }
-
-  async function populateVerses() {
-    verseSel.innerHTML = '';
-    const loading = document.createElement('option');
-    loading.textContent = 'Loading...';
-    loading.disabled = true;
-    verseSel.appendChild(loading);
-
-    const entry = BibleApp.BIBLE_BOOKS.find(([name]) => name === selectedBook);
-    if (!entry) return;
-    const bookId = BibleApp.BIBLE_BOOKS.indexOf(entry) + 1;
-    const rawTranslation = translationSel.value;
-    const translationCode = BibleApp.TRANSLATION_MAP[rawTranslation.toLowerCase()] || rawTranslation.toUpperCase();
-    const chapter = parseInt(chapterSel.value, 10) || 1;
-
-    const count = await BibleApp.fetchVerseCount(translationCode, bookId, chapter);
-
-    verseSel.innerHTML = '';
-    for (let i = 1; i <= count; i++) {
-      const opt = document.createElement('option');
-      opt.value = opt.textContent = i;
-      verseSel.appendChild(opt);
-    }
-  }
-
-  function selectBook(bookName) {
-    selectedBook = bookName;
-    bookInput.value = bookName;
-    document.querySelectorAll('.btn-book').forEach(b =>
-      b.classList.toggle('active', b.dataset.book === bookName)
-    );
-    populateChapters(bookName);
-    cvRow.classList.remove('hidden');
-    updateRefFromDropdowns();
-    const entry = BibleApp.BIBLE_BOOKS.find(([name]) => name === bookName);
-    if (entry && entry[2] === 1) {
-      verseSel.focus();
-    } else {
-      chapterSel.focus();
-    }
-  }
-
-  function updateRefFromDropdowns() {
-    if (!selectedBook) return;
-    refInput.value = `${selectedBook} ${chapterSel.value}:${verseSel.value}`;
-  }
-
-  async function syncDropdowns(bookName, chapter, verse) {
-    const entry = BibleApp.BIBLE_BOOKS.find(([name]) => name.toLowerCase() === bookName.toLowerCase());
-    if (!entry) return;
-    selectedBook = entry[0];
-    document.querySelectorAll('.btn-book').forEach(b =>
-      b.classList.toggle('active', b.dataset.book === selectedBook)
-    );
-    chapterSel.innerHTML = '';
-    for (let i = 1; i <= entry[2]; i++) {
-      const opt = document.createElement('option');
-      opt.value = opt.textContent = i;
-      chapterSel.appendChild(opt);
-    }
-    chapterSel.value = chapter;
-    cvRow.classList.remove('hidden');
-    await populateVerses();
-    verseSel.value = verse;
-  }
-
-  // ── Scripture Search ──────────────────────────────────
-
-  async function doSearch() {
-    const query = searchInput.value.trim();
-    if (query.length < 2) {
-      searchStatus.textContent = 'Type at least 2 characters to search.';
-      searchStatus.style.display = '';
-      searchResults.classList.add('hidden');
-      searchResults.innerHTML = '';
-      return;
-    }
-    const rawTranslation = translationSel.value;
-    const translationCode = BibleApp.TRANSLATION_MAP[rawTranslation.toLowerCase()] || rawTranslation.toUpperCase();
-
-    searchStatus.textContent = 'Searching...';
-    searchStatus.style.display = '';
-    btnSearch.disabled = true;
-    searchResults.classList.add('hidden');
-    searchResults.innerHTML = '';
-
-    const results = await BibleApp.searchScripture(translationCode, query);
-
-    btnSearch.disabled = false;
-
-    if (results && results.error) {
-      searchStatus.textContent = results.error;
-      return;
-    }
-    if (!results || results.length === 0) {
-      searchStatus.textContent = `No results found for "${query}".`;
-      return;
-    }
-
-    searchStatus.textContent = `${results.length} result${results.length !== 1 ? 's' : ''} found.`;
-    searchResults.innerHTML = '';
-
-    results.forEach(r => {
-      const bookName = BibleApp.BIBLE_BOOKS[r.bookId - 1]?.[0] || `Book ${r.bookId}`;
-      const ref = `${bookName} ${r.chapter}:${r.verse}`;
-      const snippet = r.text.length > 90 ? r.text.slice(0, 90) + '...' : r.text;
-
-      const li = document.createElement('li');
-      li.className = 'search-result-item';
-      li.innerHTML = `<span class="search-result-ref">${ref}</span><span class="search-result-text">${snippet}</span>`;
-      li.addEventListener('click', () => {
-        refInput.value = ref;
-        doLookup(ref);
-        if (searchBody.style.display !== 'none') {
-          searchBody.style.display = 'none';
-          searchToggleIcon.textContent = '▶';
-        }
-      });
-      searchResults.appendChild(li);
-    });
-
-    searchResults.classList.remove('hidden');
-  }
-
-  // ── Autocomplete ──────────────────────────────────────
-
-  function showAutocomplete(items) {
-    autocompleteList.innerHTML = '';
-    if (!items.length) {
-      hideAutocomplete();
-      return;
-    }
-    acItems = items;
-    acIndex = -1;
-    items.forEach((name, i) => {
-      const li = document.createElement('li');
-      li.className     = 'autocomplete-item';
-      li.textContent   = name;
-      li.dataset.index = i;
-      li.addEventListener('mousedown', (e) => {
-        e.preventDefault(); // prevent input blur
-        selectAutocomplete(i);
-      });
-      autocompleteList.appendChild(li);
-    });
-    autocompleteList.classList.remove('hidden');
-  }
-
-  function hideAutocomplete() {
-    autocompleteList.classList.add('hidden');
-    acItems = [];
-    acIndex = -1;
-  }
-
-  function selectAutocomplete(idx) {
-    const book = acItems[idx];
-    if (!book) return;
-    hideAutocomplete();
-    selectBook(book);
-  }
-
-  function moveAutocomplete(dir) {
-    if (!acItems.length) return;
-    acIndex = Math.max(-1, Math.min(acItems.length - 1, acIndex + dir));
-    autocompleteList.querySelectorAll('.autocomplete-item').forEach((el, i) => {
-      el.classList.toggle('active', i === acIndex);
-    });
-  }
-
-  function handleBookInput() {
-    const val = bookInput.value;
-    if (!val.trim()) {
-      selectedBook = null;
-      cvRow.classList.add('hidden');
-      document.querySelectorAll('.btn-book').forEach(b => b.classList.remove('active'));
-      const allBooks = BibleApp.BIBLE_BOOKS.map(([name]) => name);
-      showAutocomplete(allBooks);
-      return;
-    }
-    const results = BibleApp.searchBooks(val.trim());
-    const exact = results.length === 1 && results[0].toLowerCase() === val.trim().toLowerCase();
-    if (exact) { hideAutocomplete(); return; }
-    showAutocomplete(results);
-  }
-
-  // ── Random Verse ──────────────────────────────────────
-
-  const RANDOM_CATEGORIES = {
-    bible:   { pool: () => BibleApp.BIBLE_BOOKS.slice(0, 66) },
-    ot:      { pool: () => BibleApp.BIBLE_BOOKS.slice(0, 39) },
-    nt:      { pool: () => BibleApp.BIBLE_BOOKS.slice(39, 66) },
-    gospels: { pool: () => [39, 40, 41, 42].map(i => BibleApp.BIBLE_BOOKS[i]) },
-    poetry:  { pool: () => [18, 19].map(i => BibleApp.BIBLE_BOOKS[i]) },
-  };
-
-  function closeRandomMenu() {
-    randomMenu.classList.add('hidden');
-  }
-
-  async function doRandomVerse(catKey) {
-    closeRandomMenu();
-
-    const books = RANDOM_CATEGORIES[catKey].pool();
-    btnRandom.disabled = true;
-    btnRandom.classList.add('loading');
-    setStatus('Finding random verse…', 'loading');
-
-    let result, lastRef;
-
-    try {
-      // Up to 4 attempts: first two try a random verse (1-12),
-      // later attempts fall back to verse 1 of a fresh random chapter.
-      for (let attempt = 0; attempt < 4; attempt++) {
-        const [bookName, , chapters] = books[Math.floor(Math.random() * books.length)];
-        const chapter = Math.floor(Math.random() * chapters) + 1;
-        const verse   = attempt < 2 ? Math.floor(Math.random() * 12) + 1 : 1;
-        lastRef = `${bookName} ${chapter}:${verse}`;
-        console.log('[BibleApp] random attempt', attempt + 1, lastRef, 'translation=', translationSel.value);
-        result  = await BibleApp.fetchVerse(lastRef, translationSel.value);
-        if (!result.error) break;
-      }
-    } catch (e) {
-      console.error('[BibleApp] doRandomVerse threw:', e);
-      result = { error: 'Random verse failed: ' + (e && e.message ? e.message : e) };
-    } finally {
-      btnRandom.disabled = false;
-      btnRandom.classList.remove('loading');
-    }
-
-    if (!result || result.error) {
-      setStatus((result && result.error) || 'No verse found.', 'error');
-      return;
-    }
-
-    currentReference       = result.reference;
-    previewRef.textContent = result.reference;
-    verseText.value        = result.text;
-    navRef = BibleApp.parseReference(result.rawRef || lastRef);
-    if (navRef) refInput.value = BibleApp.buildReference(navRef.book, navRef.chapter, navRef.verse);
-    enableControls(true);
-    setStatus(`Random: ${result.reference}`, 'success');
-
-    if (autoShowCb.checked || overlayState === 'live') {
-      BibleApp.send(getCurrentState('show'));
-      if (autoShowCb.checked) setDotState('live');
-    }
-  }
-
-  // ── Lookup ────────────────────────────────────────────
-
-  async function doLookup(ref) {
-    ref = (ref || refInput.value).trim();
-    if (!ref) {
-      setStatus('Enter a reference first (e.g. John 3:16).', 'error');
-      refInput.focus();
-      return;
-    }
-
-    hideAutocomplete();
-    btnLookup.disabled = true;
-    btnLookup.classList.add('loading');
-    setStatus('Fetching verse…', 'loading');
-
-    let result;
-    try {
-      console.log('[BibleApp] lookup', ref, 'translation=', translationSel.value);
-      result = await BibleApp.fetchVerse(ref, translationSel.value);
-    } catch (e) {
-      console.error('[BibleApp] doLookup threw:', e);
-      result = { error: 'Lookup failed: ' + (e && e.message ? e.message : e) };
-    } finally {
-      btnLookup.disabled = false;
-      btnLookup.classList.remove('loading');
-    }
-
-    if (!result || result.error) {
-      setStatus((result && result.error) || 'No verse found.', 'error');
-      return;
-    }
-
-    currentReference       = result.reference;
-    previewRef.textContent = result.reference;
-    verseText.value        = result.text;
-
-    // Parse raw ref for navigation (API returns e.g. "John 3:16")
-    navRef = BibleApp.parseReference(result.rawRef || ref);
-    if (navRef) {
-      refInput.value = BibleApp.buildReference(navRef.book, navRef.chapter, navRef.verse);
-      await syncDropdowns(navRef.book, navRef.chapter, navRef.verse);
-    }
-
-    enableControls(true);
-    setStatus(`Loaded: ${result.reference}`, 'success');
-
-    if (autoShowCb.checked) {
-      BibleApp.send(getCurrentState('show'));
-      setDotState('live');
-    }
-  }
-
-  // ── Next / Previous ───────────────────────────────────
-
-  async function navigateVerse(delta) {
-    if (!navRef) return;
-
-    const { book, chapter, verse } = navRef;
-    const newVerse = verse + delta;
-
-    if (newVerse < 1) {
-      // Go to previous chapter, verse 1 (we don't know last verse of prev chapter)
-      if (chapter <= 1) { setStatus('Already at the beginning.', ''); return; }
-      await doLookup(BibleApp.buildReference(book, chapter - 1, 1));
-    } else {
-      const ref = BibleApp.buildReference(book, chapter, newVerse);
-      const result = await BibleApp.fetchVerse(ref, translationSel.value);
-
-      if (result.error) {
-        // Likely past the last verse — try next chapter
-        if (delta > 0) {
-          await doLookup(BibleApp.buildReference(book, chapter + 1, 1));
-        } else {
-          setStatus(result.error, 'error');
-        }
-      } else {
-        // Apply directly without going through doLookup UI flow
-        currentReference       = result.reference;
-        previewRef.textContent = result.reference;
-        verseText.value        = result.text;
-        navRef = BibleApp.parseReference(result.rawRef || ref);
-        if (navRef) refInput.value = BibleApp.buildReference(navRef.book, navRef.chapter, navRef.verse);
-        enableControls(true);
-        // Live-update overlay if visible
-        if (overlayState === 'live') BibleApp.send(getCurrentState('show'));
-        setStatus(`${result.reference}`, 'success');
-      }
-    }
-  }
-
-  // ── Event listeners ───────────────────────────────────
-
-  // Quick book buttons
-  document.querySelectorAll('.btn-book').forEach(btn =>
-    btn.addEventListener('click', () => selectBook(btn.dataset.book))
-  );
-
-  // Chapter dropdown → repopulate verses and sync ref input
-  chapterSel.addEventListener('change', async () => {
-    await populateVerses();
-    updateRefFromDropdowns();
-  });
-
-  // Verse dropdown → sync ref input, auto-lookup if Auto Show is on
-  verseSel.addEventListener('change', () => {
-    updateRefFromDropdowns();
-    if (autoShowCb.checked) doLookup();
-  });
-
-  verseSel.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') doLookup();
-  });
-
-  btnLookup.addEventListener('click', () => doLookup());
-
-  btnRandom.addEventListener('click', (e) => {
-    e.stopPropagation(); // prevent the document click from closing it immediately
-    randomMenu.classList.toggle('hidden');
-  });
-
-  randomMenu.addEventListener('click', (e) => {
-    const item = e.target.closest('.random-menu-item');
-    if (item) doRandomVerse(item.dataset.cat);
-  });
-
-  // Close the menu when clicking anywhere outside it.
-  document.addEventListener('click', closeRandomMenu);
-
-  refInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      hideAutocomplete();
-      doLookup();
-    }
-  });
-
-  bookInput.addEventListener('input', handleBookInput);
-
-  bookInput.addEventListener('focus', () => {
-    const val = bookInput.value.trim();
-    const results = val
-      ? BibleApp.searchBooks(val)
-      : BibleApp.BIBLE_BOOKS.map(([name]) => name);
-    showAutocomplete(results);
-  });
-
-  bookInput.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); moveAutocomplete(1); return; }
-    if (e.key === 'ArrowUp')   { e.preventDefault(); moveAutocomplete(-1); return; }
-    if (e.key === 'Escape')    { hideAutocomplete(); return; }
-    if (e.key === 'Enter') {
-      if (acIndex >= 0 && acItems.length) {
-        e.preventDefault();
-        selectAutocomplete(acIndex);
-      }
-    }
-  });
-
-  bookInput.addEventListener('blur', () => {
-    setTimeout(hideAutocomplete, 150);
-  });
-
-  btnSearch.addEventListener('click', () => doSearch());
-
-  searchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') doSearch();
-  });
-
-  searchToggle.addEventListener('click', () => {
-    const isOpen = searchBody.style.display !== 'none';
-    searchBody.style.display = isOpen ? 'none' : '';
-    searchToggleIcon.textContent = isOpen ? '▶' : '▼';
-    try { localStorage.setItem('obs-bible-verse-search-open', isOpen ? '0' : '1'); } catch (_) {}
-  });
-
-  try {
-    if (localStorage.getItem('obs-bible-verse-search-open') === '1') {
-      searchBody.style.display = '';
-      searchToggleIcon.textContent = '▼';
-    }
-  } catch (_) {}
-
-  verseText.addEventListener('input', () => {
-    enableControls(verseText.value.trim().length > 0);
-  });
-
-  verseText.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      btnShow.click();
-    }
-  });
-
-  btnShow.addEventListener('click', () => {
-    const text = verseText.value.trim();
-    if (!text) { setStatus('No verse text to display.', 'error'); return; }
-    BibleApp.send(getCurrentState('show'));
-    setDotState('live');
-    setStatus('Verse shown on stream.', 'success');
-  });
-
-  btnHide.addEventListener('click', () => {
-    BibleApp.send(getCurrentState('hide'));
-    setDotState('hidden');
-    setStatus('Verse hidden.', '');
-  });
-
-  btnClear.addEventListener('click', () => {
-    BibleApp.send({ action: 'clear', visible: false, reference: '', text: '' });
-    previewRef.textContent = '';
-    verseText.value        = '';
-    currentReference       = '';
-    refInput.value         = '';
-    navRef                 = null;
-    enableControls(false);
-    setDotState('off');
-    setStatus('Cleared.', '');
-  });
-
-  btnPrev.addEventListener('click', () => navigateVerse(-1));
-  btnNext.addEventListener('click', () => navigateVerse(1));
-
-  // Settings — save + live-update on change
-  [themeSel, positionSel, fontSizeSel, animationSel, fontSel].forEach(el => {
-    el.addEventListener('change', () => {
-      if (el === themeSel) {
-        // updateThemeUI resets bg state then calls resendIfLive internally
-        updateThemeUI(true);
-        saveCurrentSettings();
-      } else {
-        saveCurrentSettings();
-        resendIfLive();
-      }
-    });
-  });
-
-  btnItalic.addEventListener('click', () => {
-    isItalic = !isItalic;
-    btnItalic.classList.toggle('active', isItalic);
-    saveCurrentSettings();
-    resendIfLive();
-  });
-
-  translationSel.addEventListener('change', saveCurrentSettings);
-
-  // Opacity slider
-  opacitySlider.addEventListener('input', () => {
-    opacityValue.textContent = opacitySlider.value + '%';
-    saveCurrentSettings();
-    resendIfLive();
-  });
-
-  // Custom colour pickers
-  [colorBg, colorText, colorRef].forEach(el => {
-    el.addEventListener('input', () => {
-      saveCurrentSettings();
-      resendIfLive();
-    });
-  });
-
-  // Show-card checkbox
-  showCardCheckbox.addEventListener('change', () => {
-    saveCurrentSettings();
-    resendIfLive();
-  });
-
-  // Background mode toggle
-  bgModeToggle.addEventListener('click', (e) => {
-    const btn = e.target.closest('.toggle-btn');
-    if (!btn) return;
-    bgMode = btn.dataset.mode;
-    setActiveBgModeBtn(bgMode);
-    bgImageSection.style.display = bgMode === 'image' ? '' : 'none';
-    saveCurrentSettings();
-    resendIfLive();
-  });
-
-  // Background image upload
-  bgImageInput.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-
-    img.onload = () => {
-      const MAX_W = 1920, MAX_H = 1080;
-      let w = img.width, h = img.height;
-      if (w > MAX_W || h > MAX_H) {
-        const scale = Math.min(MAX_W / w, MAX_H / h);
-        w = Math.round(w * scale);
-        h = Math.round(h * scale);
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width  = w;
-      canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      currentBgImage = canvas.toDataURL('image/jpeg', 0.82);
-      URL.revokeObjectURL(url);
-      bgImageName.textContent = file.name;
-      saveCurrentSettings();
-      resendIfLive();
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      setStatus('Could not load image.', 'error');
-    };
-
-    img.src = url;
-    // Reset input so same file can be re-selected
-    bgImageInput.value = '';
-  });
-
-  bgImageClear.addEventListener('click', () => {
-    currentBgImage          = null;
-    bgImageName.textContent = 'No image selected';
-    saveCurrentSettings();
-    resendIfLive();
-  });
-
-  // ── Global keyboard shortcuts ─────────────────────────
-  document.addEventListener('keydown', (e) => {
-    const tag     = document.activeElement.tagName;
-    const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
-
-    if (e.key === 'Escape' && !inInput) {
-      btnHide.click();
-    } else if (e.key === 'ArrowRight' && !inInput) {
-      e.preventDefault();
-      navigateVerse(1);
-    } else if (e.key === 'ArrowLeft' && !inInput) {
-      e.preventDefault();
-      navigateVerse(-1);
-    }
-  });
-  } catch (e) {
-    console.error('[BibleApp] dock init failed:', e);
-  }
-})();
-</script>
+<script src="assets/connection.js"></script>
+<script src="assets/dock.js"></script>
 
 </body>
 </html>

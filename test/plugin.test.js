@@ -22,6 +22,7 @@ const books = [
   { bookid: 44, name: 'Acts', chapters: 28 },
   { bookid: 46, name: '1 Corinthians', chapters: 16 },
   { bookid: 50, name: 'Philippians', chapters: 4 },
+  { bookid: 58, name: 'Hebrews', chapters: 13 },
 ];
 
 function fixtures(url) {
@@ -33,6 +34,8 @@ function fixtures(url) {
   if (path.endsWith('/43/2/')) return ok(rows(1, 23, 25));
   if (path.endsWith('/43/3/')) return ok(rows(1, 16, 17, 19, 36));
   if (path.endsWith('/43/4/')) return ok(rows(1, 52, 54));
+  if (path.endsWith('/58/13/')) return ok(rows(1, 2, 17, 18));
+  if (path.endsWith('/19/119/')) return ok(rows(1, 2, 8, 80, 81));
   return ok(rows(1, 2, 3, 20));
 }
 
@@ -243,6 +246,62 @@ test('Auto Show preference saves; lookup, Random, and style changes respect the 
   assert.equal(visible(overlay), false);
 });
 
+test('Previous and Next follow the live Scripture with Auto Show off and stage a draft after Hide', async t => {
+  const app = world(t);
+  const dock = app.open('dock');
+  const overlay = app.open('overlay');
+  await flush();
+
+  dock.type('ref-input', 'John 3:16');
+  dock.click('btn-lookup');
+  await flush();
+  dock.click('btn-show');
+  await flush();
+  assert.equal(reference(overlay), 'John 3:16 — KJV');
+
+  dock.type('ref-input', 'John 4:52');
+  dock.click('btn-lookup');
+  await flush();
+  assert.equal(reference(overlay), 'John 3:16 — KJV');
+
+  dock.click('btn-next');
+  await flush();
+  assert.equal(reference(overlay), 'John 3:17 — KJV');
+  dock.click('btn-prev');
+  await flush();
+  assert.equal(reference(overlay), 'John 3:16 — KJV');
+
+  dock.click('btn-hide');
+  dock.click('btn-next');
+  await flush();
+  assert.equal(visible(overlay), false);
+  assert.equal(dock.byId('ref-input').value, 'John 3:17');
+});
+
+test('Hide cancels live Next when it is waiting for a new chapter', async t => {
+  const chapter = deferred();
+  const app = world(t, { fetch(url) {
+    return pathOf(url).endsWith('/43/4/') ? chapter.promise : fixtures(url);
+  } });
+  const dock = app.open('dock');
+  const overlay = app.open('overlay');
+  dock.type('ref-input', 'John 3:36');
+  dock.click('btn-lookup');
+  await flush();
+  dock.click('btn-show');
+  await flush();
+  assert.equal(reference(overlay), 'John 3:36 — KJV');
+
+  dock.click('btn-next');
+  await flush();
+  assert.match(dock.byId('status-bar').textContent, /Loading passage/);
+  dock.click('btn-hide');
+  chapter.resolve(ok(rows(1, 52, 54)));
+  await flush();
+  assert.equal(visible(overlay), false);
+  assert.equal(dock.byId('ref-input').value, 'John 3:36');
+});
+
 test('latest lookup wins and Clear and Hide invalidate in-flight Auto Show', async t => {
   const calls = [];
   const app = world(t, { fetch(url) {
@@ -344,6 +403,7 @@ test('search uses the bounded endpoint, displays plain text and provides keyboar
   const toggle = dock.byId('scripture-search-toggle');
   toggle.click();
   assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  assert.equal(dock.win.document.activeElement, dock.byId('search-input'));
   dock.type('search-input', 'Fixture');
   dock.click('btn-search');
   await flush();
@@ -358,6 +418,68 @@ test('search uses the bounded endpoint, displays plain text and provides keyboar
   assert.equal(dock.win.document.activeElement, dock.byId('verse-text'));
 });
 
+test('typing searches only the latest query and ignores a stale reply', async t => {
+  const requests = [];
+  const reply = deferred();
+  const waitForSearch = () => new Promise(resolve => setTimeout(resolve, 400));
+  const app = world(t, { fetch(url, { signal }) {
+    const parsed = new URL(url);
+    if (!parsed.pathname.startsWith('/v2/find/')) return fixtures(url);
+    const query = parsed.searchParams.get('search');
+    requests.push({ query, signal });
+    if (query === 'Jesus wept') return reply.promise;
+    return ok({ total: 1, results: [{ book: 43, chapter: 3, verse: 16, text: query }] });
+  } });
+  const dock = app.open('dock');
+  dock.click('scripture-search-toggle');
+  dock.type('search-input', 'J');
+  assert.match(dock.byId('search-status').textContent, /at least two/);
+  await waitForSearch();
+  assert.equal(requests.length, 0);
+
+  dock.type('search-input', 'Je');
+  dock.type('search-input', 'Jesus');
+  dock.type('search-input', 'Jesus wept');
+  assert.equal(requests.length, 0);
+  await waitForSearch();
+  assert.deepEqual(requests.map(request => request.query), ['Jesus wept']);
+
+  dock.type('search-input', 'Jesus said');
+  assert.equal(requests[0].signal.aborted, true);
+  await waitForSearch();
+  assert.deepEqual(requests.map(request => request.query), ['Jesus wept', 'Jesus said']);
+  reply.resolve(ok({ total: 1, results: [{ book: 43, chapter: 3, verse: 16, text: 'Stale result' }] }));
+  await flush();
+  const results = dock.byId('search-results');
+  assert.equal(results.querySelector('.search-result-text').textContent, 'Jesus said');
+  assert.equal(results.children.length, 1);
+
+  dock.type('search-input', '');
+  assert.equal(results.children.length, 0);
+  assert.equal(dock.byId('search-status').textContent, '');
+});
+
+test('collapsing search cancels the typing timer and reopening uses the selected edition', async t => {
+  const editions = [];
+  const waitForSearch = () => new Promise(resolve => setTimeout(resolve, 400));
+  const app = world(t, { fetch(url) {
+    if (pathOf(url).startsWith('/v2/find/')) editions.push(pathOf(url).split('/').at(-1));
+    return fixtures(url);
+  } });
+  const dock = app.open('dock');
+  dock.click('scripture-search-toggle');
+  dock.type('search-input', 'Jesus wept');
+  dock.click('scripture-search-toggle');
+  await waitForSearch();
+  assert.deepEqual(editions, []);
+
+  dock.click('scripture-search-toggle');
+  dock.type('translation', 'esv', 'change');
+  await waitForSearch();
+  assert.deepEqual(editions, ['ESV']);
+  assert.equal(dock.byId('search-results').children.length, 1);
+});
+
 test('chapter picker never invents verse numbers when a chapter request fails', async t => {
   const app = world(t, { fetch(url) {
     if (pathOf(url).startsWith('/get-text/')) return { ok: false, status: 503 };
@@ -369,6 +491,106 @@ test('chapter picker never invents verse numbers when a chapter request fails', 
   assert.equal(dock.byId('verse-sel').disabled, true);
   assert.equal(dock.byId('verse-sel').options.length, 1);
   assert.match(dock.byId('status-bar').textContent, /503/);
+});
+
+test('selecting Hebrews 13:17 loads the editor and enables Show with Auto Show off', async t => {
+  const app = world(t);
+  const dock = app.open('dock');
+  const overlay = app.open('overlay');
+  dock.win.document.querySelector('[data-book=Hebrews]').click();
+  await flush();
+  dock.type('chapter-sel', '13', 'change');
+  await flush();
+  dock.type('verse-sel', '17', 'change');
+  await flush();
+
+  assert.equal(dock.byId('ref-input').value, 'Hebrews 13:17');
+  assert.equal(dock.byId('verse-text').value, 'Fixture verse 17.');
+  assert.equal(dock.byId('btn-show').disabled, false);
+  assert.equal(visible(overlay), false);
+  dock.click('btn-show');
+  await flush();
+  assert.equal(reference(overlay), 'Hebrews 13:17 — KJV');
+
+  dock.setAuto(true);
+  dock.type('verse-sel', '18', 'change');
+  await flush();
+  assert.equal(reference(overlay), 'Hebrews 13:18 — KJV');
+});
+
+test('Lookup with a blank Quick reference uses the selected book, chapter, and verse', async t => {
+  const app = world(t);
+  const dock = app.open('dock');
+  dock.win.document.querySelector('[data-book=Hebrews]').click();
+  await flush();
+  dock.type('chapter-sel', '13', 'change');
+  await flush();
+  dock.byId('verse-sel').value = '17';
+  assert.equal(dock.byId('ref-input').value, '');
+  dock.click('btn-lookup');
+  await flush();
+  assert.equal(dock.byId('verse-text').value, 'Fixture verse 17.');
+  assert.equal(dock.byId('btn-show').disabled, false);
+});
+
+function pressKeys(dock, ...keys) {
+  for (const key of keys) {
+    dock.win.document.activeElement.dispatchEvent(new dock.win.KeyboardEvent('keydown', {
+      key, bubbles: true, cancelable: true,
+    }));
+  }
+}
+
+test('book selection focuses Chapter, and typing 13 then 2 loads the selected verse', async t => {
+  const app = world(t);
+  const dock = app.open('dock');
+  dock.win.document.querySelector('[data-book=Hebrews]').click();
+  await flush();
+  const chapter = dock.byId('chapter-sel');
+  const verse = dock.byId('verse-sel');
+  assert.equal(dock.win.document.activeElement, chapter);
+
+  pressKeys(dock, '1', '3', 'Enter');
+  await flush();
+  assert.equal(chapter.value, '13');
+  assert.equal(dock.win.document.activeElement, verse);
+
+  pressKeys(dock, '8', '0', 'Enter');
+  assert.match(dock.byId('status-bar').textContent, /Verse 80 is unavailable/);
+  assert.equal(verse.value, '');
+  pressKeys(dock, '2');
+  await new Promise(resolve => setTimeout(resolve, 700));
+  assert.equal(dock.byId('ref-input').value, 'Hebrews 13:2');
+  assert.equal(dock.byId('verse-text').value, 'Fixture verse 2.');
+  assert.equal(dock.byId('btn-show').disabled, false);
+});
+
+test('multidigit entry picks chapter 18 or 119 and publishes verse 80 only after confirmation', async t => {
+  const app = world(t);
+  const dock = app.open('dock');
+  const overlay = app.open('overlay');
+  dock.win.document.querySelector('[data-book=Psalms]').click();
+  await flush();
+  const chapter = dock.byId('chapter-sel');
+  const verse = dock.byId('verse-sel');
+  pressKeys(dock, '1', '8', 'Enter');
+  await flush();
+  assert.equal(chapter.value, '18');
+  assert.equal(dock.win.document.activeElement, verse);
+
+  chapter.focus();
+  pressKeys(dock, '1', '1', '9');
+  await new Promise(resolve => setTimeout(resolve, 700));
+  assert.equal(chapter.value, '119');
+  assert.equal(dock.win.document.activeElement, verse);
+
+  dock.setAuto(true);
+  pressKeys(dock, '8');
+  await flush();
+  assert.equal(visible(overlay), false);
+  pressKeys(dock, '0', 'Enter');
+  await flush();
+  assert.equal(reference(overlay), 'Psalms 119:80 — KJV');
 });
 
 test('the request timeout remains active while the response body is being read', async t => {
@@ -394,7 +616,69 @@ test('language and translation persist together and detect the correct Luther ed
   assert.match(dock.byId('translation').querySelector('[value=lut]').textContent, /1912/);
 });
 
-test('long Arabic text is fitted, and fullscreen artwork and its opacity obey settings', async t => {
+test('the dock shows its version in the footer and starts with Display Settings collapsed', t => {
+  const app = world(t, { saved: { theme: 'white' } });
+  const dock = app.open('dock');
+  const settings = dock.byId('display-settings');
+  const summary = settings.querySelector('summary');
+  const footer = dock.win.document.querySelector('footer');
+
+  assert.match(footer.querySelector('.dock-version').textContent.trim(), /^v\d+\.\d+\.\d+$/);
+  assert.equal(footer.previousElementSibling, dock.byId('status-bar'));
+  assert.equal(settings.open, false);
+  summary.click();
+  assert.equal(settings.open, true);
+  assert.equal(dock.byId('theme').value, 'white');
+  dock.type('theme', 'dark', 'change');
+  assert.equal(settings.open, true);
+  summary.click();
+  assert.equal(settings.open, false);
+  const reloadedDock = app.open('dock');
+  assert.equal(reloadedDock.byId('display-settings').open, false);
+  assert.equal(reloadedDock.byId('theme').value, 'dark');
+});
+
+test('editor size is saved independently of the live font, and long text grows above the stream controls', async t => {
+  const app = world(t);
+  const dock = app.open('dock');
+  const overlay = app.open('overlay');
+  const editor = dock.byId('verse-text');
+  let contentHeight = 86;
+  Object.defineProperties(editor, {
+    scrollHeight: { get: () => contentHeight },
+    clientHeight: { value: 86 },
+    offsetHeight: { value: 88 },
+  });
+  assert.equal(editor.style.fontSize, '19px');
+  assert.ok(dock.byId('dock-work-area').contains(editor));
+  assert.ok(!dock.byId('dock-work-area').contains(dock.byId('btn-hide')));
+
+  contentHeight = 250;
+  dock.type('verse-text', 'Long manual passage '.repeat(26));
+  const published = editor.value.trim();
+  assert.equal(editor.style.height, '252px');
+  dock.click('btn-show');
+  await flush();
+  const overlayFont = overlay.byId('overlay-text').style.fontSize;
+  const publishedCommands = app.sent.length;
+
+  dock.click('editor-size-down');
+  assert.equal(editor.style.fontSize, '17px');
+  dock.click('editor-size-up');
+  dock.click('editor-size-up');
+  await flush();
+  assert.equal(editor.style.fontSize, '21px');
+  assert.equal(liveText(overlay), published);
+  assert.equal(overlay.byId('overlay-text').style.fontSize, overlayFont);
+  assert.equal(app.sent.length, publishedCommands);
+  assert.equal(app.open('dock').byId('verse-text').style.fontSize, '21px');
+
+  contentHeight = 86;
+  dock.click('btn-clear');
+  assert.equal(editor.style.height, '88px');
+});
+
+test('Sacred Light artwork stays inside the verse card and long Arabic text still fits', async t => {
   const app = world(t);
   const dock = app.open('dock');
   const overlay = app.open('overlay');
@@ -404,11 +688,41 @@ test('long Arabic text is fitted, and fullscreen artwork and its opacity obey se
   await flush();
   assert.equal(overlay.byId('overlay-text').dir, 'auto');
   assert.ok(Number.parseInt(overlay.byId('overlay-text').style.fontSize, 10) < 24);
-  assert.equal(overlay.byId('bg-layer').hidden, false);
+  const artwork = overlay.byId('verse-artwork');
+  assert.equal(artwork.parentElement, overlay.byId('verse-inner'));
+  assert.equal(artwork.hidden, false);
+  assert.equal(artwork.style.opacity, '0.9');
+  assert.equal(overlay.byId('bg-layer').hidden, true);
+  assert.equal(overlay.byId('bg-layer').style.backgroundImage, '');
   assert.equal(dock.byId('status-label').textContent, 'Showing · small text');
   dock.type('opacity-slider', '0');
   await new Promise(resolve => setTimeout(resolve, 150));
+  assert.equal(artwork.hidden, true);
+  assert.equal(visible(overlay), true);
+  assert.ok(liveText(overlay));
+});
+
+test('Custom image fills the canvas, with no artwork left behind when switching themes', async t => {
+  const image = 'data:image/jpeg;base64,/9j/2Q==';
+  const app = world(t, { saved: { theme: 'custom', bgMode: 'image', bgImage: image } });
+  const dock = app.open('dock');
+  const overlay = app.open('overlay');
+  dock.type('verse-text', 'Test verse');
+  dock.click('btn-show');
+  await flush();
+  assert.equal(overlay.byId('bg-layer').hidden, false);
+  assert.match(overlay.byId('bg-layer').style.backgroundImage, /data:image\/jpeg/);
+  assert.equal(overlay.byId('verse-artwork').hidden, true);
+
+  dock.type('theme', 'sacred-light', 'change');
+  await flush();
   assert.equal(overlay.byId('bg-layer').hidden, true);
+  assert.equal(overlay.byId('verse-artwork').hidden, false);
+
+  dock.type('theme', 'gold', 'change');
+  await flush();
+  assert.equal(overlay.byId('bg-layer').hidden, true);
+  assert.equal(overlay.byId('verse-artwork').hidden, true);
 });
 
 test('an older chapter response cannot replace the current chapter’s picker options', async t => {

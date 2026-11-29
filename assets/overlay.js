@@ -2,13 +2,14 @@
   const bg = document.getElementById('bg-layer');
   const container = document.getElementById('verse-container');
   const inner = document.getElementById('verse-inner');
+  const artwork = document.getElementById('verse-artwork');
   const wrap = document.getElementById('verse-text-wrap');
   const text = document.getElementById('overlay-text');
   const reference = document.getElementById('overlay-reference');
   const credit = document.getElementById('overlay-credit');
   const loadedFonts = new Set();
   const maxSizes = { sm: 36, md: 48, lg: 60, xl: 72 };
-  const themeColors = { gold: '#080810', white: '#ffffff', dark: '#0a0e14', 'sacred-light': '#080810' };
+  const themeColors = { gold: '#080810', white: '#ffffff', dark: '#0a0e14' };
   let animation;
   let preferredSize = 48;
   let reportSize;
@@ -61,9 +62,13 @@
 
   function applyAppearance(appearance) {
     const { theme, opacity, fontSize, position, bgImage, bgMode, customColors, showCard } = appearance;
-    const image = theme === 'sacred-light' ? 'assets/bg1.png' : bgMode === 'image' ? bgImage : null;
-    const card = theme === 'sacred-light' ? false : showCard;
+    const custom = theme === 'custom';
+    const sacredLight = theme === 'sacred-light';
+    const image = custom && bgMode === 'image' ? bgImage : null;
+    const card = !sacredLight && showCard;
     container.className = `theme-${theme} pos-${position} fs-${fontSize}${card ? '' : ' no-card'}`;
+    artwork.hidden = !sacredLight || opacity === 0;
+    artwork.style.opacity = opacity / 100;
     bg.hidden = !image || opacity === 0;
     const background = image ? `url("${image}")` : '';
     if (bg.dataset.image !== background) {
@@ -72,7 +77,6 @@
     }
     bg.style.opacity = opacity / 100;
 
-    const custom = theme === 'custom';
     const cardColor = custom ? customColors.bg : themeColors[theme];
     const alpha = Math.round((image ? 0.65 : opacity / 100) * 255).toString(16).padStart(2, '0');
     inner.style.backgroundColor = card ? cardColor + alpha : 'transparent';
@@ -87,7 +91,7 @@
   function render(state, onSize) {
     if (state.action !== 'show') {
       animation?.cancel();
-      container.hidden = bg.hidden = true;
+      container.hidden = bg.hidden = artwork.hidden = true;
       text.textContent = reference.textContent = credit.textContent = '';
       bg.style.backgroundImage = bg.dataset.image = '';
       reportSize = null;

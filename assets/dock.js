@@ -9,8 +9,13 @@
   const translation = byId('translation');
   const language = byId('language');
   const translationOptions = [...translation.options];
+  const workArea = byId('dock-work-area');
   const preview = byId('preview-reference');
   const editor = byId('verse-text');
+  const smallerEditorText = byId('editor-size-down');
+  const largerEditorText = byId('editor-size-up');
+  const minEditorTextSize = 11;
+  const maxEditorTextSize = 29;
   const credit = byId('translation-credit');
   const autoShow = byId('auto-show-cb');
   const show = byId('btn-show');
@@ -27,6 +32,7 @@
   const resultsList = byId('search-results');
   const searchToggle = byId('scripture-search-toggle');
   const searchBody = byId('scripture-search-body');
+  const searchDelay = 350;
   const statusBar = byId('status-bar');
   const statusLabel = byId('status-label');
   const statusDot = byId('status-dot');
@@ -53,6 +59,7 @@
   let bookLoad;
   let chapterLoad;
   let searchLoad;
+  let searchTimer;
   let selectingImage = 0;
   let styleTimer;
 
@@ -66,7 +73,8 @@
       : action === 'hide' ? 'Overlay hidden' : 'Overlay ready';
     if (statusLabel.textContent !== label) statusLabel.textContent = label;
     statusDot.classList.toggle('live', connected && !pending && action === 'show' && layout !== 'overflow');
-    statusDot.classList.toggle('hidden-state', pending || (connected && action !== 'show'));
+    statusDot.classList.toggle('pending', connected && pending);
+    statusDot.classList.toggle('disconnected', !connected || layout === 'overflow');
   });
 
   function status(message, type = '') {
@@ -78,6 +86,22 @@
     if (!BibleApp.saveSettings(settings)) {
       status('Settings could not be saved. Changes apply to this session.', 'error');
     }
+  }
+
+  function setEditorTextSize(size) {
+    settings.editorFontSize = Math.min(maxEditorTextSize, Math.max(minEditorTextSize, size));
+    editor.style.fontSize = `${settings.editorFontSize}px`;
+    smallerEditorText.disabled = settings.editorFontSize === minEditorTextSize;
+    largerEditorText.disabled = settings.editorFontSize === maxEditorTextSize;
+    resizeVerseEditor();
+  }
+
+  function resizeVerseEditor() {
+    const scrollTop = workArea.scrollTop;
+    editor.style.height = '0px';
+    const borderHeight = editor.offsetHeight - editor.clientHeight;
+    editor.style.height = (editor.scrollHeight + borderHeight) + 'px';
+    workArea.scrollTop = scrollTop;
   }
 
   function filterTranslations(code) {
@@ -134,7 +158,7 @@
     const reference = refInput.value.trim();
     if (!text || text.length > BibleApp.MAX_TEXT_LENGTH) return null;
     if (passage && reference !== passage.reference && text === passage.text) return null;
-    const attribution = (passage?.reference === reference ? passage.edition : null);
+    const attribution = draftPassage()?.edition;
     return {
       action: 'show', text,
       reference: attribution ? `${reference} — ${attribution}` : reference,
@@ -142,23 +166,27 @@
     };
   }
 
+  function draftPassage() {
+    return passage?.reference === refInput.value.trim() ? passage : null;
+  }
+
   function refreshControls() {
     const draft = draftState();
     show.disabled = !draft;
     preview.textContent = draft?.reference || '';
-    const nav = passage && refInput.value.trim() === passage.reference;
+    const nav = displayed?.passage || draftPassage();
     previous.disabled = next.disabled = !nav;
   }
 
   function sendDraft() {
     const draft = draftState();
     if (!draft || !connection.publish({ ...draft, appearance: appearance() })) return;
-    displayed = draft;
+    displayed = { state: draft, passage: draftPassage() };
     refreshControls();
   }
 
   function resendAppearance() {
-    if (displayed) connection.publish({ ...displayed, appearance: appearance() });
+    if (displayed) connection.publish({ ...displayed.state, appearance: appearance() });
   }
 
   function cancelVerseLoad() {
@@ -168,7 +196,7 @@
     verseSource = null;
   }
 
-  async function loadVerse(source, loader, focusEditor = false) {
+  async function loadVerse(source, loader, { focusEditor = false, showWhenLive = false } = {}) {
     cancelVerseLoad();
     const operation = verseLoad = new AbortController();
     verseSource = source;
@@ -180,9 +208,10 @@
       passage = result;
       refInput.value = result.reference;
       editor.value = result.text;
+      resizeVerseEditor();
       refreshControls();
       status(`Loaded ${preview.textContent}.`, 'success');
-      if (autoShow.checked) sendDraft();
+      if (showWhenLive || autoShow.checked) sendDraft();
       if (result.edition === edition()) void syncPassagePicker(result);
       if (focusEditor) editor.focus();
     } catch (error) {
@@ -192,29 +221,97 @@
     }
   }
 
-  function lookupReference() {
+  function lookupReference(input = refInput.value.trim() || pickedReference()) {
     const currentEdition = edition();
-    const input = refInput.value;
     closeBooks();
-    if (!input.trim()) {
-      status('Enter a Bible reference first.', 'error');
+    if (!input) {
+      status('Choose a verse or enter its reference.', 'error');
       refInput.focus();
       return;
     }
     void loadVerse(lookup, signal => BibleApp.lookup(currentEdition, input, signal));
   }
 
-  function changeReference(reference) {
-    if (reference === refInput.value) return;
-    cancelVerseLoad();
-    if (statusBar.classList.contains('is-loading')) status('');
-    refInput.value = reference;
-    refreshControls();
-    if (autoShow.checked) lookupReference();
+  function pickedReference() {
+    if (!selectedBook || chapterRow.classList.contains('hidden') || verseSelect.disabled || !verseSelect.value) return '';
+    return BibleApp.formatReference(selectedBook, Number(chapterSelect.value), Number(verseSelect.value));
   }
 
   function setChapterOptions(book) {
     chapterSelect.replaceChildren(...Array.from({ length: book.chapters }, (_, index) => new Option(index + 1)));
+  }
+
+  function bindNumberPicker(control, label, select) {
+    const digitPause = 650;
+    let digits = '';
+    let previousValue;
+    let firstOption;
+    let timer;
+
+    const hasNumber = value => Array.from(control.options).some(option => option.value === value && !option.disabled);
+
+    function reset(restore = false) {
+      clearTimeout(timer);
+      if (restore && digits && control.options[0] === firstOption) control.value = previousValue;
+      digits = '';
+    }
+
+    function commit() {
+      const value = String(Number(digits));
+      if (control.disabled || control.options[0] !== firstOption) {
+        reset();
+      } else if (hasNumber(value)) {
+        reset();
+        control.value = value;
+        void select();
+      } else {
+        reset(true);
+        status(`${label} ${value} is unavailable for this selection.`, 'error');
+      }
+    }
+
+    function previewNumber() {
+      clearTimeout(timer);
+      const value = String(Number(digits));
+      if (hasNumber(value)) control.value = value;
+      timer = setTimeout(commit, digitPause);
+    }
+
+    control.addEventListener('blur', () => reset(true));
+    control.addEventListener('change', () => {
+      reset();
+      void select();
+    });
+    control.addEventListener('keydown', event => {
+      if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (/^\d$/.test(event.key)) {
+        event.preventDefault();
+        if (event.repeat) return;
+        if (!digits || control.options[0] !== firstOption) {
+          digits = '';
+          previousValue = control.value;
+          firstOption = control.options[0];
+        }
+        digits += event.key;
+        previewNumber();
+      } else if (digits && event.key === 'Enter') {
+        event.preventDefault();
+        commit();
+      } else if (digits && event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        reset(true);
+      } else if (digits && event.key === 'Backspace') {
+        event.preventDefault();
+        if (digits.length === 1) reset(true);
+        else {
+          digits = digits.slice(0, -1);
+          previewNumber();
+        }
+      } else if (digits && ['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown', ' '].includes(event.key)) {
+        reset(true);
+      }
+    });
   }
 
   async function populateVerses(preferred, quiet = false) {
@@ -232,6 +329,7 @@
         ...[...verses.keys()].map(number => new Option(number)));
       verseSelect.disabled = false;
       if (preferred !== undefined && verses.has(preferred)) verseSelect.value = preferred;
+      return true;
     } catch (error) {
       if (operation.signal.aborted) return;
       verseSelect.replaceChildren(new Option('Unavailable', ''));
@@ -299,10 +397,24 @@
   }
 
   function resetSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = null;
     searchLoad?.abort();
+    searchLoad = null;
     resultsList.replaceChildren();
     searchStatus.textContent = '';
     searchButton.classList.remove('loading');
+  }
+
+  function scheduleSearch() {
+    resetSearch();
+    const query = searchInput.value.trim();
+    if (!query || searchBody.hidden) return;
+    if (query.length < 2) {
+      searchStatus.textContent = 'Enter at least two characters.';
+      return;
+    }
+    searchTimer = setTimeout(searchScripture, searchDelay);
   }
 
   async function searchScripture() {
@@ -335,7 +447,7 @@
         button.append(label, excerpt);
         button.addEventListener('click', () => {
           setSearchOpen(false);
-          void loadVerse(searchButton, () => result, true);
+          void loadVerse(searchButton, () => result, { focusEditor: true });
         });
         item.append(button);
         resultsList.append(item);
@@ -343,14 +455,17 @@
     } catch (error) {
       if (!operation.signal.aborted) searchStatus.textContent = error.message;
     } finally {
-      if (!operation.signal.aborted) searchButton.classList.remove('loading');
+      if (searchLoad === operation) {
+        searchLoad = null;
+        searchButton.classList.remove('loading');
+      }
     }
   }
 
   function setSearchOpen(open, persist = true) {
     searchToggle.setAttribute('aria-expanded', String(open));
-    byId('search-toggle-icon').textContent = open ? '▼' : '▶';
     searchBody.hidden = !open;
+    scheduleSearch();
     if (persist) {
       settings.searchOpen = open;
       saveSettings();
@@ -361,9 +476,9 @@
     cancelVerseLoad();
     bookLoad?.abort();
     chapterLoad?.abort();
-    resetSearch();
     closeBooks();
     filterTranslations(code);
+    scheduleSearch();
     syncCredit();
     settings.translation = translation.value;
     status('');
@@ -405,9 +520,20 @@
   autoShow.checked = settings.autoShow === true;
   if (BibleApp.isBackgroundImage(settings.bgImage)) bgImageName.textContent = 'Saved image';
   applyDisplaySettings();
+  setEditorTextSize(Number.isInteger(settings.editorFontSize) ? settings.editorFontSize : 19);
   syncCredit();
   setSearchOpen(settings.searchOpen === true, false);
   refreshControls();
+
+  window.addEventListener('resize', resizeVerseEditor);
+  if (typeof ResizeObserver === 'function') {
+    let editorWidth = editor.clientWidth;
+    new ResizeObserver(() => {
+      if (editor.clientWidth === editorWidth) return;
+      editorWidth = editor.clientWidth;
+      resizeVerseEditor();
+    }).observe(editor);
+  }
 
   translation.addEventListener('change', () => changeEdition(translation.value));
   language.addEventListener('change', () => changeEdition());
@@ -469,14 +595,13 @@
     }
   });
 
-  chapterSelect.addEventListener('change', () => {
+  bindNumberPicker(chapterSelect, 'Chapter', async () => {
     cancelVerseLoad();
-    void populateVerses();
+    if (await populateVerses() && document.activeElement === chapterSelect) verseSelect.focus();
   });
-  verseSelect.addEventListener('change', () => {
-    if (selectedBook && verseSelect.value) {
-      changeReference(BibleApp.formatReference(selectedBook, Number(chapterSelect.value), Number(verseSelect.value)));
-    }
+  bindNumberPicker(verseSelect, 'Verse', () => {
+    const reference = pickedReference();
+    if (reference) lookupReference(reference);
   });
   refInput.addEventListener('input', () => {
     cancelVerseLoad();
@@ -484,11 +609,21 @@
     refreshControls();
   });
   refInput.addEventListener('keydown', event => { if (event.key === 'Enter') lookupReference(); });
-  lookup.addEventListener('click', lookupReference);
-  searchInput.addEventListener('input', resetSearch);
-  searchInput.addEventListener('keydown', event => { if (event.key === 'Enter') void searchScripture(); });
+  lookup.addEventListener('click', () => lookupReference());
+  searchInput.addEventListener('compositionstart', resetSearch);
+  searchInput.addEventListener('compositionend', scheduleSearch);
+  searchInput.addEventListener('input', event => {
+    if (!event.isComposing) scheduleSearch();
+  });
+  searchInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing) void searchScripture();
+  });
   searchButton.addEventListener('click', searchScripture);
-  searchToggle.addEventListener('click', () => setSearchOpen(searchBody.hidden));
+  searchToggle.addEventListener('click', () => {
+    const open = searchBody.hidden;
+    setSearchOpen(open);
+    if (open) searchInput.focus();
+  });
 
   random.addEventListener('click', event => {
     event.stopPropagation();
@@ -507,14 +642,26 @@
   document.addEventListener('click', closeRandomMenu);
 
   function step(delta) {
-    if (!passage || refInput.value.trim() !== passage.reference) return;
-    const target = passage;
-    void loadVerse(delta < 0 ? previous : next, signal => BibleApp.step(target, delta, signal));
+    const livePassage = displayed?.passage;
+    const target = livePassage || draftPassage();
+    if (!target) return;
+    void loadVerse(delta < 0 ? previous : next, signal => BibleApp.step(target, delta, signal), {
+      showWhenLive: Boolean(livePassage),
+    });
   }
   previous.addEventListener('click', () => step(-1));
   next.addEventListener('click', () => step(1));
+  smallerEditorText.addEventListener('click', () => {
+    setEditorTextSize(settings.editorFontSize - 2);
+    saveSettings();
+  });
+  largerEditorText.addEventListener('click', () => {
+    setEditorTextSize(settings.editorFontSize + 2);
+    saveSettings();
+  });
   editor.addEventListener('input', () => {
     cancelVerseLoad();
+    resizeVerseEditor();
     if (statusBar.classList.contains('is-loading')) status('');
     refreshControls();
   });
@@ -534,6 +681,7 @@
     displayed = null;
     connection.publish({ action: 'hide' });
     status('Hide sent to the overlay.');
+    refreshControls();
   });
   clear.addEventListener('click', () => {
     cancelVerseLoad();
@@ -543,6 +691,7 @@
     closeBooks();
     displayed = passage = selectedBook = null;
     editor.value = refInput.value = bookInput.value = preview.textContent = '';
+    resizeVerseEditor();
     chapterRow.classList.add('hidden');
     document.querySelectorAll('.btn-book.active').forEach(button => button.classList.remove('active'));
     connection.publish({ action: 'clear' });
@@ -623,7 +772,7 @@
       random.focus();
     } else if (event.key === 'Escape' && bookList.classList.contains('hidden') && event.target !== bookInput) {
       hide.click();
-    } else if (!['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(event.target.tagName)
+    } else if (!['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A', 'SUMMARY'].includes(event.target.tagName)
         && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
       event.preventDefault();
       step(event.key === 'ArrowRight' ? 1 : -1);

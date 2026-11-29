@@ -14,309 +14,314 @@
 
   <!-- Header -->
   <header>
-    <h1>✝ Bible Verse</h1>
-    <a
-      href="https://ko-fi.com/sinewytech"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="kofi-btn"
-      title="Support this project on Ko-fi"
-    >☕ Support this project</a>
+    <h1><span class="dock-mark" aria-hidden="true"></span>Bible Verse</h1>
     <div class="status-row">
+      <span class="status-dot" id="status-dot" aria-hidden="true"></span>
       <span class="status-label" id="status-label" role="status">Connecting…</span>
-      <div class="status-dot" id="status-dot"></div>
     </div>
   </header>
 
-  <!-- Translation -->
-  <div class="card card--translation">
-    <div class="card-title">Translation</div>
-    <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:nowrap;">
-      <div style="flex:1;min-width:0;box-sizing:border-box;">
-        <label for="language" style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:4px;display:block;">Language</label>
-        <select id="language" title="Language" style="width:100%;min-width:0;">
-          <option value="" disabled>Language</option>
-          <option value="english" selected>English</option>
-          <option value="french">French</option>
-          <option value="portuguese">Portuguese</option>
-          <option value="spanish">Spanish</option>
-          <option value="swahili">Swahili</option>
-          <option value="arabic">Arabic</option>
-          <option value="chinese">Chinese</option>
-          <option value="german">German</option>
-          <option value="russian">Russian</option>
-        </select>
-      </div>
-      <div style="flex:2;min-width:0;box-sizing:border-box;">
-        <label for="translation" style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:4px;display:block;">Bible</label>
-        <select id="translation" title="Bible translation" style="width:100%;overflow:hidden;text-overflow:ellipsis;min-width:0;box-sizing:border-box;">
-          <option value="kjv" data-language="english" selected>KJV — King James Version</option>
-          <option value="nkjv" data-language="english">NKJV — New King James Version</option>
-          <option value="niv" data-language="english">NIV — New International Version (1984)</option>
-          <option value="niv2011" data-language="english">NIV2011 — New International Version (2011)</option>
-          <option value="esv" data-language="english">ESV — English Standard Version</option>
-          <option value="nlt" data-language="english">NLT — New Living Translation</option>
-          <option value="nasb" data-language="english">NASB — New American Standard Bible (1995)</option>
-          <option value="amp" data-language="english">AMP — Amplified Bible</option>
-          <option value="msg" data-language="english">MSG — The Message</option>
-          <option value="csb17" data-language="english">CSB — Christian Standard Bible</option>
-          <option value="web" data-language="english">WEB — World English Bible</option>
-          <option value="asv" data-language="english">ASV — American Standard Version</option>
-          <option value="ylt" data-language="english">YLT — Young's Literal Translation</option>
-          <option value="dra" data-language="english">DRB — Douay-Rheims</option>
-          <option value="rsv" data-language="english">RSV — Revised Standard Version</option>
-          <option value="net" data-language="english">NET — New English Translation</option>
-          <option value="gnv" data-language="english">GNV — Geneva Bible (1599)</option>
-          <option value="lsv" data-language="english">LSV — Literal Standard Version</option>
-          <option value="bsb" data-language="english">BSB — Berean Standard Bible</option>
-          <option value="mev" data-language="english">MEV — Modern English Version</option>
-          <option value="isv" data-language="english">ISV — International Standard Version</option>
-          <option value="erv" data-language="english">ERV — Easy-to-Read Version</option>
-          <option value="gnt" data-language="english">GNT — Good News Bible</option>
-          <option value="nbs" data-language="french">NBS — Nouvelle Bible Segond</option>
-          <option value="frlsg" data-language="french">LSG — Louis Segond 1910</option>
-          <option value="frdby" data-language="french">DBY — Darby French</option>
-          <option value="frpdv17" data-language="french">PDV — Parole de Vie</option>
-          <option value="bds" data-language="french">BDS — Bible du Semeur</option>
-          <option value="ara" data-language="portuguese">ARA — Almeida Revista e Atualizada</option>
-          <option value="acf11" data-language="portuguese">ACF — Almeida Corrigida Fiel</option>
-          <option value="nvipt" data-language="portuguese">NVI-PT — Nova Versão Internacional</option>
-          <option value="ntlh" data-language="portuguese">NTLH — Nova Tradução na Linguagem de Hoje</option>
-          <option value="arc09" data-language="portuguese">ARC — Almeida Revista e Corrigida</option>
-          <option value="rv1960" data-language="spanish">RV1960 — Reina Valera 1960</option>
-          <option value="rv2004" data-language="spanish">RV2004 — Reina Valera 2004</option>
-          <option value="nvi" data-language="spanish">NVI — Nueva Versión Internacional</option>
-          <option value="pdt" data-language="spanish">PDT — Palabra de Dios para Todos</option>
-          <option value="ntv" data-language="spanish">NTV — Nueva Traducción Viviente</option>
-          <option value="suv" data-language="swahili">SUV — Swahili Union Version</option>
-          <option value="nav" data-language="arabic">NAV — New Arabic Version</option>
-          <option value="svd" data-language="arabic">SVD — Smith & Van Dyke</option>
-          <option value="cuv" data-language="chinese">CUV — Chinese Union Version</option>
-          <option value="cunp" data-language="chinese">CUNP — Chinese Union New Punctuation</option>
-          <option value="elb" data-language="german">ELB — Elberfelder Bibel</option>
-          <option value="lut" data-language="german">LUT — Luther (1912)</option>
-          <option value="sch" data-language="german">SCH — Schlachter 2000</option>
-          <option value="synodal" data-language="russian">SYNOD — Russian Synodal</option>
-          <option value="nrt" data-language="russian">NRT — New Russian Translation</option>
-        </select>
-      </div>
-    </div>
-  </div>
+  <main id="dock-work-area" aria-label="Scripture controls">
 
-  <!-- Scripture Search -->
-  <div class="card card--scripture-search" id="scripture-search-card">
-    <button type="button" class="card-title search-toggle" id="scripture-search-toggle" aria-expanded="false" aria-controls="scripture-search-body">
-      Scripture Search <span id="search-toggle-icon" aria-hidden="true">▶</span>
-    </button>
-    <div id="scripture-search-body" hidden>
-      <div style="display:flex;gap:8px;margin-bottom:8px;">
-        <input type="text" id="search-input" aria-label="Search Scripture by word or phrase" maxlength="140" placeholder="e.g. Jesus wept" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;">
-        <button class="btn btn-lookup" id="btn-search">Search</button>
+    <!-- Translation -->
+    <div class="card card--translation">
+      <div class="card-title">Translation</div>
+      <div class="translation-fields">
+        <div>
+          <label for="language">Language</label>
+          <select id="language" title="Language">
+            <option value="" disabled>Language</option>
+            <option value="english" selected>English</option>
+            <option value="french">French</option>
+            <option value="portuguese">Portuguese</option>
+            <option value="spanish">Spanish</option>
+            <option value="swahili">Swahili</option>
+            <option value="arabic">Arabic</option>
+            <option value="chinese">Chinese</option>
+            <option value="german">German</option>
+            <option value="russian">Russian</option>
+          </select>
+        </div>
+        <div>
+          <label for="translation">Bible</label>
+          <select id="translation" title="Bible translation">
+            <option value="kjv" data-language="english" selected>KJV — King James Version</option>
+            <option value="nkjv" data-language="english">NKJV — New King James Version</option>
+            <option value="niv" data-language="english">NIV — New International Version (1984)</option>
+            <option value="niv2011" data-language="english">NIV2011 — New International Version (2011)</option>
+            <option value="esv" data-language="english">ESV — English Standard Version</option>
+            <option value="nlt" data-language="english">NLT — New Living Translation</option>
+            <option value="nasb" data-language="english">NASB — New American Standard Bible (1995)</option>
+            <option value="amp" data-language="english">AMP — Amplified Bible</option>
+            <option value="msg" data-language="english">MSG — The Message</option>
+            <option value="csb17" data-language="english">CSB — Christian Standard Bible</option>
+            <option value="web" data-language="english">WEB — World English Bible</option>
+            <option value="asv" data-language="english">ASV — American Standard Version</option>
+            <option value="ylt" data-language="english">YLT — Young's Literal Translation</option>
+            <option value="dra" data-language="english">DRB — Douay-Rheims</option>
+            <option value="rsv" data-language="english">RSV — Revised Standard Version</option>
+            <option value="net" data-language="english">NET — New English Translation</option>
+            <option value="gnv" data-language="english">GNV — Geneva Bible (1599)</option>
+            <option value="lsv" data-language="english">LSV — Literal Standard Version</option>
+            <option value="bsb" data-language="english">BSB — Berean Standard Bible</option>
+            <option value="mev" data-language="english">MEV — Modern English Version</option>
+            <option value="isv" data-language="english">ISV — International Standard Version</option>
+            <option value="erv" data-language="english">ERV — Easy-to-Read Version</option>
+            <option value="gnt" data-language="english">GNT — Good News Bible</option>
+            <option value="nbs" data-language="french">NBS — Nouvelle Bible Segond</option>
+            <option value="frlsg" data-language="french">LSG — Louis Segond 1910</option>
+            <option value="frdby" data-language="french">DBY — Darby French</option>
+            <option value="frpdv17" data-language="french">PDV — Parole de Vie</option>
+            <option value="bds" data-language="french">BDS — Bible du Semeur</option>
+            <option value="ara" data-language="portuguese">ARA — Almeida Revista e Atualizada</option>
+            <option value="acf11" data-language="portuguese">ACF — Almeida Corrigida Fiel</option>
+            <option value="nvipt" data-language="portuguese">NVI-PT — Nova Versão Internacional</option>
+            <option value="ntlh" data-language="portuguese">NTLH — Nova Tradução na Linguagem de Hoje</option>
+            <option value="arc09" data-language="portuguese">ARC — Almeida Revista e Corrigida</option>
+            <option value="rv1960" data-language="spanish">RV1960 — Reina Valera 1960</option>
+            <option value="rv2004" data-language="spanish">RV2004 — Reina Valera 2004</option>
+            <option value="nvi" data-language="spanish">NVI — Nueva Versión Internacional</option>
+            <option value="pdt" data-language="spanish">PDT — Palabra de Dios para Todos</option>
+            <option value="ntv" data-language="spanish">NTV — Nueva Traducción Viviente</option>
+            <option value="suv" data-language="swahili">SUV — Swahili Union Version</option>
+            <option value="nav" data-language="arabic">NAV — New Arabic Version</option>
+            <option value="svd" data-language="arabic">SVD — Smith & Van Dyke</option>
+            <option value="cuv" data-language="chinese">CUV — Chinese Union Version</option>
+            <option value="cunp" data-language="chinese">CUNP — Chinese Union New Punctuation</option>
+            <option value="elb" data-language="german">ELB — Elberfelder Bibel</option>
+            <option value="lut" data-language="german">LUT — Luther (1912)</option>
+            <option value="sch" data-language="german">SCH — Schlachter 2000</option>
+            <option value="synodal" data-language="russian">SYNOD — Russian Synodal</option>
+            <option value="nrt" data-language="russian">NRT — New Russian Translation</option>
+          </select>
+        </div>
       </div>
-      <div id="search-status" class="search-status" role="status"></div>
-      <ul id="search-results" class="search-results"></ul>
     </div>
-  </div>
 
-  <!-- Bible Selection -->
-  <div class="card card--bible-sel">
-    <div class="card-title">Bible Selection</div>
-    <div class="quick-books-row">
-      <button class="btn-book" data-book="John">John</button>
-      <button class="btn-book" data-book="Romans">Romans</button>
-      <button class="btn-book" data-book="Psalms">Psalms</button>
-      <button class="btn-book" data-book="Matthew">Matthew</button>
-      <button class="btn-book" data-book="Genesis">Genesis</button>
-      <button class="btn-book" data-book="Proverbs">Proverbs</button>
-      <button class="btn-book" data-book="Isaiah">Isaiah</button>
-      <button class="btn-book" data-book="Hebrews">Hebrews</button>
-      <button class="btn-book" data-book="Acts">Acts</button>
-      <button class="btn-book" data-book="Revelation">Revelation</button>
-      <button class="btn btn-random" id="btn-random" aria-expanded="false" aria-controls="random-menu">🎲 Random</button>
-    </div>
-    <div id="random-menu" class="random-menu hidden">
-      <button class="random-menu-item" data-cat="bible">📖 Entire Bible</button>
-      <button class="random-menu-item" data-cat="ot">📜 Old Testament</button>
-      <button class="random-menu-item" data-cat="nt">✝ New Testament</button>
-      <button class="random-menu-item" data-cat="gospels">🕊 Gospels only</button>
-      <button class="random-menu-item" data-cat="poetry">🎵 Psalms &amp; Proverbs</button>
-    </div>
-    <div class="ref-wrap" style="margin-top:8px;position:relative;">
-      <input type="text" id="book-input" role="combobox" aria-label="Search books" aria-autocomplete="list" aria-expanded="false" aria-controls="autocomplete-list" placeholder="Search book..." autocomplete="off" spellcheck="false">
-      <ul id="autocomplete-list" role="listbox" aria-label="Bible books" class="autocomplete-list hidden"></ul>
-    </div>
-    <div id="cv-row" class="cv-row hidden">
-      <select id="chapter-sel" title="Chapter"></select>
-      <select id="verse-sel" title="Verse"></select>
-    </div>
-  </div>
-
-  <!-- Quick Reference -->
-  <div class="card card--quick-ref">
-    <div class="card-title">Quick Reference</div>
-    <div class="lookup-row" style="display:flex;gap:8px;align-items:center;flex-wrap:nowrap;">
-      <div class="ref-wrap" style="flex:1;min-width:0;box-sizing:border-box;">
-        <input
-          type="text"
-          id="ref-input"
-          aria-label="Bible reference"
-          maxlength="200"
-          placeholder="e.g. John 3:16 or 1 Cor 13:4"
-          autocomplete="off"
-          spellcheck="false"
-        >
+    <!-- Scripture Search -->
+    <div class="card card--scripture-search" id="scripture-search-card">
+      <button type="button" class="card-title search-toggle" id="scripture-search-toggle" aria-expanded="false" aria-controls="scripture-search-body">
+        Scripture search <span class="chevron" aria-hidden="true"></span>
+      </button>
+      <div id="scripture-search-body" hidden>
+        <div class="search-row">
+          <input type="text" id="search-input" aria-label="Search Scripture by word or phrase" maxlength="140" placeholder="Search for a word or phrase" autocomplete="off" spellcheck="false">
+          <button class="btn btn-lookup" id="btn-search">Search</button>
+        </div>
+        <div id="search-status" class="search-status" role="status"></div>
+        <ul id="search-results" class="search-results"></ul>
       </div>
     </div>
-    <div class="lookup-actions">
-      <button class="btn btn-lookup" id="btn-lookup">Lookup</button>
-      <label class="auto-show-label" title="Automatically show verse on stream after lookup">
+
+    <!-- Bible Selection -->
+    <div class="card card--bible-sel">
+      <div class="section-heading">
+        <div class="card-title">Bible selection</div>
+        <button class="btn btn-random" id="btn-random" aria-expanded="false" aria-controls="random-menu">Random</button>
+      </div>
+      <div class="quick-books-row">
+        <button class="btn-book" data-book="John">John</button>
+        <button class="btn-book" data-book="Romans">Romans</button>
+        <button class="btn-book" data-book="Psalms">Psalms</button>
+        <button class="btn-book" data-book="Matthew">Matthew</button>
+        <button class="btn-book" data-book="Genesis">Genesis</button>
+        <button class="btn-book" data-book="Proverbs">Proverbs</button>
+        <button class="btn-book" data-book="Isaiah">Isaiah</button>
+        <button class="btn-book" data-book="Hebrews">Hebrews</button>
+        <button class="btn-book" data-book="Acts">Acts</button>
+        <button class="btn-book" data-book="Revelation">Revelation</button>
+      </div>
+      <div id="random-menu" class="random-menu hidden">
+        <button class="random-menu-item" data-cat="bible">Entire Bible</button>
+        <button class="random-menu-item" data-cat="ot">Old Testament</button>
+        <button class="random-menu-item" data-cat="nt">New Testament</button>
+        <button class="random-menu-item" data-cat="gospels">Gospels only</button>
+        <button class="random-menu-item" data-cat="poetry">Psalms &amp; Proverbs</button>
+      </div>
+      <div class="ref-wrap">
+        <input type="text" id="book-input" role="combobox" aria-label="Search books" aria-autocomplete="list" aria-expanded="false" aria-controls="autocomplete-list" placeholder="Search books" autocomplete="off" spellcheck="false">
+        <ul id="autocomplete-list" role="listbox" aria-label="Bible books" class="autocomplete-list hidden"></ul>
+      </div>
+      <div id="cv-row" class="cv-row hidden">
+        <select id="chapter-sel" aria-label="Chapter" title="Chapter. Type a number or use the list."></select>
+        <select id="verse-sel" aria-label="Verse" title="Verse. Type a number or use the list."></select>
+      </div>
+    </div>
+
+    <!-- Quick Reference -->
+    <div class="card card--quick-ref">
+      <div class="card-title">Quick reference</div>
+      <div class="lookup-row">
+        <input type="text" id="ref-input" aria-label="Bible reference" maxlength="200"
+          placeholder="e.g. John 3:16 or 1 Cor 13:4" autocomplete="off" spellcheck="false">
+        <button class="btn btn-lookup" id="btn-lookup">Lookup</button>
+      </div>
+    </div>
+
+    <!-- Verse Preview & Edit -->
+    <div class="card card--verse-text">
+      <div class="section-heading verse-text-heading">
+        <div class="card-title">Verse text</div>
+        <div class="verse-meta">
+          <p id="preview-reference" dir="auto"></p>
+          <div class="editor-size-controls" role="group" aria-label="Verse editor text size">
+            <button type="button" id="editor-size-down" aria-label="Decrease verse editor text size" title="Decrease editor text size">−</button>
+            <button type="button" id="editor-size-up" aria-label="Increase verse editor text size" title="Increase editor text size">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="verse-editor-wrap">
+        <textarea
+          id="verse-text"
+          aria-label="Verse text"
+          dir="auto"
+          maxlength="6000"
+          placeholder="Verse text will appear here after lookup, or type manually…"
+        ></textarea>
+      </div>
+    </div>
+  </main>
+
+  <!-- Stream Controls -->
+  <div class="card card--stream">
+    <div class="section-heading">
+      <div class="card-title">Stream controls</div>
+      <label class="auto-show-label" title="Automatically show selected verses on stream">
         <input type="checkbox" id="auto-show-cb">
         <span>Auto Show</span>
       </label>
     </div>
-  </div>
-
-  <!-- Verse Preview & Edit -->
-  <div class="card card--verse-text">
-    <div class="card-title">Verse Text</div>
-    <p id="preview-reference" dir="auto"></p>
-    <textarea
-      id="verse-text"
-      aria-label="Verse text"
-      dir="auto"
-      maxlength="6000"
-      placeholder="Verse text will appear here after lookup, or type manually…"
-    ></textarea>
-  </div>
-
-  <!-- Stream Controls -->
-  <div class="card card--stream">
-    <div class="card-title">Stream Controls</div>
     <div class="controls-row">
-      <button class="btn btn-prev" id="btn-prev" aria-label="Previous verse" title="Previous verse (←)" disabled>◀</button>
+      <button class="btn btn-prev" id="btn-prev" aria-label="Previous verse" title="Previous verse (←)" disabled><span class="chevron chevron-left" aria-hidden="true"></span></button>
       <button class="btn btn-show" id="btn-show" disabled>Show</button>
       <button class="btn btn-hide" id="btn-hide">Hide</button>
       <button class="btn btn-clear" id="btn-clear">Clear</button>
-      <button class="btn btn-next" id="btn-next" aria-label="Next verse" title="Next verse (→)" disabled>▶</button>
+      <button class="btn btn-next" id="btn-next" aria-label="Next verse" title="Next verse (→)" disabled><span class="chevron" aria-hidden="true"></span></button>
     </div>
     <div class="kbd-hint">
-      <kbd>←</kbd><kbd>→</kbd> prev/next &nbsp;·&nbsp;
-      <kbd>Esc</kbd> hide &nbsp;·&nbsp;
-      <kbd>Ctrl</kbd>+<kbd>↵</kbd> show
+      <span><kbd>←</kbd> <kbd>→</kbd> Previous / next</span>
+      <span><kbd>Esc</kbd> Hide</span>
+      <span><kbd>Ctrl</kbd> <kbd>↵</kbd> Show</span>
     </div>
   </div>
 
   <!-- Display Settings -->
-  <div class="card">
-    <div class="card-title">Display Settings</div>
+  <details class="card display-settings" id="display-settings">
+    <summary class="card-title">Display settings</summary>
+    <div class="display-settings-content">
 
-    <div class="settings-grid">
-      <div>
-        <label for="font-sel">Font</label>
-        <div class="font-row">
-          <select id="font-sel"></select>
-          <button id="btn-italic" class="btn-italic" type="button" aria-label="Italic" aria-pressed="false" title="Italic">I</button>
+      <div class="settings-grid">
+        <div>
+          <label for="font-sel">Font</label>
+          <div class="font-row">
+            <select id="font-sel"></select>
+            <button id="btn-italic" class="btn-italic" type="button" aria-label="Italic" aria-pressed="false" title="Italic">I</button>
+          </div>
         </div>
+        <label>
+          Font size
+          <select id="font-size">
+            <option value="sm">Small</option>
+            <option value="md" selected>Medium</option>
+            <option value="lg">Large</option>
+            <option value="xl">X-Large</option>
+          </select>
+        </label>
+        <label>
+          Theme
+          <select id="theme">
+            <option value="gold">Classic Gold</option>
+            <option value="white">Clean White</option>
+            <option value="dark">Dark Minimal</option>
+            <option value="sacred-light">Sacred Light</option>
+            <option value="custom">Custom…</option>
+          </select>
+        </label>
+        <label>
+          Position
+          <select id="position">
+            <option value="bottom">Bottom</option>
+            <option value="center">Center</option>
+            <option value="top">Top</option>
+          </select>
+        </label>
+        <label>
+          Animation
+          <select id="animation">
+            <option value="fade">Fade</option>
+            <option value="slide">Slide Up</option>
+            <option value="none">None</option>
+          </select>
+        </label>
       </div>
-      <label>
-        Font Size
-        <select id="font-size">
-          <option value="sm">Small</option>
-          <option value="md" selected>Medium</option>
-          <option value="lg">Large</option>
-          <option value="xl">X-Large</option>
-        </select>
-      </label>
-      <label>
-        Theme
-        <select id="theme">
-          <option value="gold">Classic Gold</option>
-          <option value="white">Clean White</option>
-          <option value="dark">Dark Minimal</option>
-          <option value="sacred-light">Sacred Light</option>
-          <option value="custom">Custom…</option>
-        </select>
-      </label>
-      <label>
-        Position
-        <select id="position">
-          <option value="bottom">Bottom</option>
-          <option value="center">Center</option>
-          <option value="top">Top</option>
-        </select>
-      </label>
-      <label>
-        Animation
-        <select id="animation">
-          <option value="fade">Fade</option>
-          <option value="slide">Slide Up</option>
-          <option value="none">None</option>
-        </select>
-      </label>
-    </div>
 
-    <div class="card-divider"></div>
-    <label for="translation-credit" id="credit-label">Translation credit</label>
-    <input type="text" id="translation-credit" maxlength="320" placeholder="Optional publisher credit for the stream">
-
-    <!-- Opacity -->
-    <div class="card-divider"></div>
-    <label style="margin-bottom:5px">
-      Background Opacity
-      <div class="slider-row">
-        <input type="range" id="opacity-slider" min="0" max="100" value="90" step="1">
-        <span class="slider-value" id="opacity-value">90%</span>
-      </div>
-    </label>
-
-    <!-- Custom colours (shown when theme = custom) -->
-    <div id="custom-colors-section">
       <div class="card-divider"></div>
-      <div class="card-title" style="margin-bottom:7px">Custom Colours</div>
-      <div class="color-row">
-        <div class="color-item">
-          <label for="color-bg">Background</label>
-          <input type="color" id="color-bg" value="#080810">
-        </div>
-        <div class="color-item">
-          <label for="color-text">Verse Text</label>
-          <input type="color" id="color-text" value="#f0e6c4">
-        </div>
-        <div class="color-item">
-          <label for="color-ref">Reference</label>
-          <input type="color" id="color-ref" value="#c9a84c">
-        </div>
-      </div>
-      <div class="card-divider" style="margin-top:9px"></div>
-      <label class="checkbox-row">
-        <input type="checkbox" id="show-card-checkbox">
-        <span>Show card overlay on background</span>
-      </label>
-    </div>
+      <label for="translation-credit" id="credit-label">Translation credit</label>
+      <input type="text" id="translation-credit" maxlength="320" placeholder="Optional publisher credit for the stream">
 
-    <!-- Background mode — only visible when theme = Custom -->
-    <div id="bg-mode-section">
+      <!-- Opacity -->
       <div class="card-divider"></div>
-      <div class="card-title" id="background-mode-label">Background Mode</div>
-      <div class="toggle-group" id="bg-mode-toggle" role="group" aria-labelledby="background-mode-label" style="margin-bottom:7px">
-        <button class="toggle-btn active" data-mode="color">Colour</button>
-        <button class="toggle-btn" data-mode="image">Image</button>
+      <label style="margin-bottom:5px">
+        Background Opacity
+        <div class="slider-row">
+          <input type="range" id="opacity-slider" min="0" max="100" value="90" step="1">
+          <span class="slider-value" id="opacity-value">90%</span>
+        </div>
+      </label>
+
+      <!-- Custom colours (shown when theme = custom) -->
+      <div id="custom-colors-section">
+        <div class="card-divider"></div>
+        <div class="card-title" style="margin-bottom:7px">Custom Colours</div>
+        <div class="color-row">
+          <div class="color-item">
+            <label for="color-bg">Background</label>
+            <input type="color" id="color-bg" value="#080810">
+          </div>
+          <div class="color-item">
+            <label for="color-text">Verse Text</label>
+            <input type="color" id="color-text" value="#f0e6c4">
+          </div>
+          <div class="color-item">
+            <label for="color-ref">Reference</label>
+            <input type="color" id="color-ref" value="#c9a84c">
+          </div>
+        </div>
+        <div class="card-divider" style="margin-top:9px"></div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="show-card-checkbox">
+          <span>Show card overlay on background</span>
+        </label>
       </div>
-      <div id="bg-image-section" hidden>
-        <div class="image-upload-area">
-          <label class="btn-upload" for="bg-image-input">
-            Choose Image
-            <input type="file" id="bg-image-input" accept="image/*" class="sr-only">
-          </label>
-          <span id="bg-image-name">No image selected</span>
-          <button class="btn-icon" id="bg-image-clear" title="Remove image">×</button>
+
+      <!-- Background mode — only visible when theme = Custom -->
+      <div id="bg-mode-section">
+        <div class="card-divider"></div>
+        <div class="card-title" id="background-mode-label">Background Mode</div>
+        <div class="toggle-group" id="bg-mode-toggle" role="group" aria-labelledby="background-mode-label" style="margin-bottom:7px">
+          <button class="toggle-btn active" data-mode="color">Colour</button>
+          <button class="toggle-btn" data-mode="image">Image</button>
+        </div>
+        <div id="bg-image-section" hidden>
+          <div class="image-upload-area">
+            <label class="btn-upload" for="bg-image-input">
+              Choose Image
+              <input type="file" id="bg-image-input" accept="image/*" class="sr-only">
+            </label>
+            <span id="bg-image-name">No image selected</span>
+            <button class="btn-icon" id="bg-image-clear" title="Remove image">×</button>
+          </div>
         </div>
       </div>
     </div>
-  </div>
+  </details>
 
   <!-- Status Bar -->
   <div id="status-bar" role="status"></div>
+  <footer class="dock-footer">
+    <span class="dock-version">v1.3.5</span>
+    <a href="https://ko-fi.com/sinewytech" target="_blank" rel="noopener noreferrer">Support project</a>
+  </footer>
 
 </div>
 
